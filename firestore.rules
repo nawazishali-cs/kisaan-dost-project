@@ -1,0 +1,193 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Global Safety Net (Default-Deny)
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // ---- Shared Primitives ----
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isEmailVerified() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isOwner(userId) {
+      return isEmailVerified() && request.auth.uid == userId;
+    }
+
+    function isAdmin() {
+      return isEmailVerified() && (
+        exists(/databases/$(database)/documents/admins/$(request.auth.uid)) ||
+        request.auth.token.email == 'nawazishali.cs@gmail.com'
+      );
+    }
+
+    // ---- Startup Connection Validation Probe ----
+    match /test/connection {
+      allow get: if true;
+      allow list, create, update, delete: if false;
+    }
+
+    // ---- Entity Validation Helpers ----
+    function isValidFarmerProfile(data, userId) {
+      return data.keys().hasAll(['uid', 'language', 'districtId', 'customDistrict', 'crops', 'onboardingDone', 'updatedAt'])
+        && data.keys().hasOnly(['uid', 'language', 'districtId', 'customDistrict', 'crops', 'onboardingDone', 'updatedAt'])
+        && data.uid is string && data.uid == userId && isValidId(data.uid)
+        && data.language is string && data.language in ['en', 'ur', 'ps']
+        && data.districtId is string && data.districtId.size() >= 1 && data.districtId.size() <= 64 && data.districtId.matches('^[a-zA-Z0-9_\\-]+$')
+        && data.customDistrict is string && data.customDistrict.size() <= 80
+        && data.crops is list && data.crops.size() >= 1 && data.crops.size() <= 10
+        && data.crops[0] is string && data.crops[0].size() >= 1 && data.crops[0].size() <= 40
+        && data.onboardingDone is bool
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidAdminRole(data, userId) {
+      return data.keys().hasAll(['uid', 'role', 'grantedAt'])
+        && data.keys().hasOnly(['uid', 'role', 'grantedAt'])
+        && data.uid is string && data.uid == userId && isValidId(data.uid)
+        && data.role is string && data.role == 'admin'
+        && data.grantedAt is timestamp;
+    }
+
+    function isValidMarketRate(data) {
+      return data.keys().hasAll(['cropId', 'mandiId', 'mandiName', 'minPrice', 'maxPrice', 'unit', 'source', 'date', 'isDemo', 'updatedBy', 'createdAt'])
+        && data.keys().hasOnly(['cropId', 'mandiId', 'mandiName', 'minPrice', 'maxPrice', 'unit', 'source', 'date', 'isDemo', 'updatedBy', 'createdAt'])
+        && data.cropId is string && data.cropId in ['wheat', 'cotton', 'rice', 'sugarcane', 'maize', 'mango', 'potato', 'tomato', 'onion', 'chilli']
+        && data.mandiId is string && data.mandiId.size() >= 2 && data.mandiId.size() <= 60 && data.mandiId.matches('^[a-zA-Z0-9_\\-]+$')
+        && data.mandiName is string && data.mandiName.size() >= 2 && data.mandiName.size() <= 60
+        && data.minPrice is number && data.minPrice >= 50 && data.minPrice <= 500000
+        && data.maxPrice is number && data.maxPrice >= data.minPrice && data.maxPrice <= 500000
+        && data.unit is string && data.unit in ['40 kg', '100 kg']
+        && data.source is string && data.source.size() >= 2 && data.source.size() <= 80
+        && data.date is string && data.date.size() == 10 && data.date.matches('^\\d{4}-\\d{2}-\\d{2}$')
+        && data.isDemo is bool
+        && data.updatedBy is string && data.updatedBy.size() >= 1 && data.updatedBy.size() <= 128 && isValidId(data.updatedBy)
+        && data.createdAt is timestamp;
+    }
+
+    function isValidPestAlert(data) {
+      return data.keys().hasAll(['cropId', 'districtId', 'districtName', 'approxLat', 'approxLon', 'description', 'photoDataUrl', 'status', 'isDemo', 'reporterUid', 'createdAt'])
+        && data.keys().hasOnly(['cropId', 'districtId', 'districtName', 'approxLat', 'approxLon', 'description', 'photoDataUrl', 'status', 'isDemo', 'reporterUid', 'createdAt'])
+        && data.cropId is string && data.cropId in ['wheat', 'cotton', 'rice', 'sugarcane', 'maize', 'mango', 'potato', 'tomato', 'onion', 'chilli']
+        && data.districtId is string && data.districtId.size() >= 2 && data.districtId.size() <= 60 && data.districtId.matches('^[a-zA-Z0-9_\\-]+$')
+        && data.districtName is string && data.districtName.size() >= 2 && data.districtName.size() <= 60
+        && data.approxLat is number && data.approxLat >= 23.0 && data.approxLat <= 38.0
+        && data.approxLon is number && data.approxLon >= 60.0 && data.approxLon <= 78.5
+        && data.description is string && data.description.size() >= 5 && data.description.size() <= 300
+        && data.photoDataUrl is string && data.photoDataUrl.size() >= 20 && data.photoDataUrl.size() <= 450000
+        && (data.photoDataUrl.matches('^data:image/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$') || data.photoDataUrl.matches('^/src/assets/images/[a-zA-Z0-9_.-]+$'))
+        && data.status is string && data.status in ['unverified', 'verified']
+        && data.isDemo is bool
+        && data.reporterUid is string && data.reporterUid.size() >= 1 && data.reporterUid.size() <= 128 && isValidId(data.reporterUid)
+        && data.createdAt is timestamp;
+    }
+
+    function isValidDiseaseRef(data) {
+      return data.keys().hasAll(['cropId', 'diseaseName', 'aliases', 'symptoms', 'guidance', 'status', 'updatedBy', 'updatedAt'])
+        && data.keys().hasOnly(['cropId', 'diseaseName', 'aliases', 'symptoms', 'guidance', 'status', 'updatedBy', 'updatedAt'])
+        && data.cropId is string && data.cropId in ['wheat', 'maize', 'rice', 'tomato', 'potato']
+        && data.diseaseName is string && data.diseaseName.size() >= 3 && data.diseaseName.size() <= 100
+        && data.aliases is string && data.aliases.size() <= 200
+        && data.symptoms is string && data.symptoms.size() >= 5 && data.symptoms.size() <= 350
+        && data.guidance is string && data.guidance.size() >= 5 && data.guidance.size() <= 350
+        && data.status is string && data.status in ['needs_review', 'confirmed']
+        && data.updatedBy is string && data.updatedBy.size() >= 1 && data.updatedBy.size() <= 128 && isValidId(data.updatedBy)
+        && data.updatedAt is timestamp;
+    }
+
+    // ---- Collection Rules ----
+    match /users/{userId} {
+      allow get: if isValidId(userId) && (isOwner(userId) || isAdmin());
+      allow list: if isAdmin() || (isEmailVerified() && existing().uid == request.auth.uid);
+      allow create: if isValidId(userId) && isOwner(userId)
+        && isValidFarmerProfile(incoming(), userId)
+        && incoming().updatedAt == request.time;
+      allow update: if isValidId(userId) && isOwner(userId)
+        && isValidFarmerProfile(incoming(), userId)
+        && incoming().uid == existing().uid
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly(['language', 'districtId', 'customDistrict', 'crops', 'onboardingDone', 'updatedAt']);
+      allow delete: if isValidId(userId) && (isOwner(userId) || isAdmin());
+    }
+
+    match /admins/{userId} {
+      allow get: if isValidId(userId) && (isOwner(userId) || isAdmin());
+      allow list: if isAdmin();
+      allow create: if isValidId(userId) && isAdmin()
+        && isValidAdminRole(incoming(), userId)
+        && incoming().grantedAt == request.time;
+      allow update: if false;
+      allow delete: if isValidId(userId) && isAdmin();
+    }
+
+    match /market_prices/{rateId} {
+      allow get: if isValidId(rateId) && existing().cropId in ['wheat', 'cotton', 'rice', 'sugarcane', 'maize', 'mango', 'potato', 'tomato', 'onion', 'chilli'];
+      allow list: if existing().cropId in ['wheat', 'cotton', 'rice', 'sugarcane', 'maize', 'mango', 'potato', 'tomato', 'onion', 'chilli'];
+      allow create: if isValidId(rateId) && isAdmin()
+        && isValidMarketRate(incoming())
+        && incoming().updatedBy == request.auth.uid
+        && incoming().createdAt == request.time;
+      allow update: if isValidId(rateId) && isAdmin()
+        && isValidMarketRate(incoming())
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedBy == request.auth.uid
+        && incoming().diff(existing()).affectedKeys().hasOnly(['minPrice', 'maxPrice', 'unit', 'source', 'date', 'isDemo', 'updatedBy']);
+      allow delete: if isValidId(rateId) && isAdmin();
+    }
+
+    match /pest_alerts/{reportId} {
+      allow get: if isValidId(reportId) && existing().status in ['unverified', 'verified'];
+      allow list: if existing().status in ['unverified', 'verified'];
+      allow create: if isValidId(reportId) && isEmailVerified()
+        && isValidPestAlert(incoming())
+        && incoming().reporterUid == request.auth.uid
+        && incoming().status == 'unverified'
+        && (incoming().isDemo == false || isAdmin())
+        && incoming().createdAt == request.time;
+      allow update: if isValidId(reportId) && isAdmin()
+        && isValidPestAlert(incoming())
+        && incoming().reporterUid == existing().reporterUid
+        && incoming().createdAt == existing().createdAt
+        && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'description']);
+      allow delete: if isValidId(reportId) && isAdmin();
+    }
+
+    match /disease_reference/{entryId} {
+      allow get: if isValidId(entryId) && existing().cropId in ['wheat', 'maize', 'rice', 'tomato', 'potato'];
+      allow list: if existing().cropId in ['wheat', 'maize', 'rice', 'tomato', 'potato'];
+      allow create: if isValidId(entryId) && isAdmin()
+        && isValidDiseaseRef(incoming())
+        && incoming().status == 'needs_review'
+        && incoming().updatedBy == request.auth.uid
+        && incoming().updatedAt == request.time;
+      allow update: if isValidId(entryId) && isAdmin()
+        && isValidDiseaseRef(incoming())
+        && incoming().updatedBy == request.auth.uid
+        && incoming().updatedAt == request.time
+        && (
+          (incoming().status == 'confirmed' && existing().status == 'needs_review' && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'updatedBy', 'updatedAt']))
+          || (incoming().status == 'needs_review' && incoming().diff(existing()).affectedKeys().hasOnly(['cropId', 'diseaseName', 'aliases', 'symptoms', 'guidance', 'status', 'updatedBy', 'updatedAt']))
+        );
+      allow delete: if isValidId(entryId) && isAdmin();
+    }
+  }
+}

@@ -1,0 +1,6 @@
+{
+  "name": "Kisan Dost",
+  "description": "AI farming assistant for small farmers in Pakistan with Crop Doctor, Water Planner, Market Prices, and Pest Alerts in English, Urdu, and Pashto.",
+  "requestFramePermissions": ["camera", "microphone"],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

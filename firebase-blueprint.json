@@ -1,0 +1,310 @@
+{
+  "entities": {
+    "FarmerProfileDoc": {
+      "title": "FarmerProfileDoc",
+      "description": "Farmer language, district, and selected crops synced across devices.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "language": {
+          "type": "string",
+          "enum": ["en", "ur", "ps"]
+        },
+        "districtId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "customDistrict": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 80
+        },
+        "crops": {
+          "type": "array",
+          "description": "Up to 10 crop IDs grown by the farmer."
+        },
+        "onboardingDone": {
+          "type": "boolean"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "uid",
+        "language",
+        "districtId",
+        "customDistrict",
+        "crops",
+        "onboardingDone",
+        "updatedAt"
+      ]
+    },
+    "AdminRoleDoc": {
+      "title": "AdminRoleDoc",
+      "description": "Explicit admin allowlist entries keyed by Firebase Auth UID.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "role": {
+          "type": "string",
+          "enum": ["admin"]
+        },
+        "grantedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["uid", "role", "grantedAt"]
+    },
+    "MarketRateDoc": {
+      "title": "MarketRateDoc",
+      "description": "Wholesale mandi crop price entry.",
+      "type": "object",
+      "properties": {
+        "cropId": {
+          "type": "string",
+          "enum": [
+            "wheat",
+            "cotton",
+            "rice",
+            "sugarcane",
+            "maize",
+            "mango",
+            "potato",
+            "tomato",
+            "onion",
+            "chilli"
+          ]
+        },
+        "mandiId": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 60,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "mandiName": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 60
+        },
+        "minPrice": {
+          "type": "number"
+        },
+        "maxPrice": {
+          "type": "number"
+        },
+        "unit": {
+          "type": "string",
+          "enum": ["40 kg", "100 kg"]
+        },
+        "source": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 80
+        },
+        "date": {
+          "type": "string",
+          "minLength": 10,
+          "maxLength": 10,
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+        },
+        "isDemo": {
+          "type": "boolean"
+        },
+        "updatedBy": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "cropId",
+        "mandiId",
+        "mandiName",
+        "minPrice",
+        "maxPrice",
+        "unit",
+        "source",
+        "date",
+        "isDemo",
+        "updatedBy",
+        "createdAt"
+      ]
+    },
+    "PestAlertDoc": {
+      "title": "PestAlertDoc",
+      "description": "Privacy-safe pest alert with approximate area (~5 km) and zero personal details.",
+      "type": "object",
+      "properties": {
+        "cropId": {
+          "type": "string",
+          "enum": [
+            "wheat",
+            "cotton",
+            "rice",
+            "sugarcane",
+            "maize",
+            "mango",
+            "potato",
+            "tomato",
+            "onion",
+            "chilli"
+          ]
+        },
+        "districtId": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 60,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "districtName": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 60
+        },
+        "approxLat": {
+          "type": "number"
+        },
+        "approxLon": {
+          "type": "number"
+        },
+        "description": {
+          "type": "string",
+          "minLength": 5,
+          "maxLength": 300
+        },
+        "photoDataUrl": {
+          "type": "string",
+          "minLength": 20,
+          "maxLength": 450000
+        },
+        "status": {
+          "type": "string",
+          "enum": ["unverified", "verified"]
+        },
+        "isDemo": {
+          "type": "boolean"
+        },
+        "reporterUid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "cropId",
+        "districtId",
+        "districtName",
+        "approxLat",
+        "approxLon",
+        "description",
+        "photoDataUrl",
+        "status",
+        "isDemo",
+        "reporterUid",
+        "createdAt"
+      ]
+    },
+    "DiseaseReferenceDoc": {
+      "title": "DiseaseReferenceDoc",
+      "description": "Common diseases of wheat, maize, rice, tomato, and potato with human review status.",
+      "type": "object",
+      "properties": {
+        "cropId": {
+          "type": "string",
+          "enum": ["wheat", "maize", "rice", "tomato", "potato"]
+        },
+        "diseaseName": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 100
+        },
+        "aliases": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 200
+        },
+        "symptoms": {
+          "type": "string",
+          "minLength": 5,
+          "maxLength": 350
+        },
+        "guidance": {
+          "type": "string",
+          "minLength": 5,
+          "maxLength": 350
+        },
+        "status": {
+          "type": "string",
+          "enum": ["needs_review", "confirmed"]
+        },
+        "updatedBy": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "cropId",
+        "diseaseName",
+        "aliases",
+        "symptoms",
+        "guidance",
+        "status",
+        "updatedBy",
+        "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/FarmerProfileDoc" },
+      "description": "Private farmer profile synced per authenticated UID."
+    },
+    "/admins/{userId}": {
+      "schema": { "$ref": "#/entities/AdminRoleDoc" },
+      "description": "Explicit admin allowlist documents."
+    },
+    "/market_prices/{rateId}": {
+      "schema": { "$ref": "#/entities/MarketRateDoc" },
+      "description": "Shared wholesale mandi crop prices."
+    },
+    "/pest_alerts/{reportId}": {
+      "schema": { "$ref": "#/entities/PestAlertDoc" },
+      "description": "Community pest alerts with approximate coordinates only."
+    },
+    "/disease_reference/{entryId}": {
+      "schema": { "$ref": "#/entities/DiseaseReferenceDoc" },
+      "description": "Curated disease reference list for wheat, maize, rice, tomato, and potato."
+    }
+  }
+}
