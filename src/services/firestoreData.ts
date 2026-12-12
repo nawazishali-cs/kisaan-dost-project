@@ -365,7 +365,7 @@ export async function fetchMarketRatesFromFirestore(): Promise<{
     const q = query(
       collection(db, path),
       where("cropId", "in", [...ALL_MARKET_CROPS]),
-      limit(250)
+      limit(1000)
     );
     const snap = await getDocs(q);
     if (snap.empty) {
@@ -525,42 +525,83 @@ export async function syncLiveRatesToFirestore(
   existingCloudIds: Set<string>
 ): Promise<number> {
   const path = "market_prices";
-  // Only write new live records (never overwrite admin-edited records, max 120 docs per sync)
-  const pending = liveRates
-    .filter((r) => !existingCloudIds.has(safeIdSlug(r.id, r.id)))
-    .slice(0, 120);
+  const allowedCropSet = new Set<string>(ALL_MARKET_CROPS);
 
-  if (pending.length === 0) return 0;
+  const prepared = liveRates
+    .map((r) => {
+      const docId = safeIdSlug(
+        r.id || `sync_${r.cropId}_${r.mandiId}_${r.date}`,
+        `sync_${Date.now()}`
+      );
+      const cropId = String(r.cropId || "").trim().toLowerCase();
+      const cropName = cleanText(r.cropName || defaultCropName(cropId), 60);
+      const city = cleanText(r.city || r.mandiName, 60);
+      const mandiId = safeIdSlug(r.mandiId || city, "mandi");
+      const unit: "40 kg" | "100 kg" = r.unit === "100 kg" ? "100 kg" : "40 kg";
+      const minPrice = Math.round(Number(r.minPrice || 0));
+      const maxPrice = Math.round(Number(r.maxPrice || minPrice));
+      const pricePer40Kg = computePricePer40Kg(
+        minPrice,
+        maxPrice,
+        unit,
+        r.pricePer40Kg
+      );
+      const source = cleanText(r.source || "amis.pk", 80);
+      const date = String(r.date || "").trim();
+      return {
+        docId,
+        cropId,
+        cropName,
+        mandiId,
+        city,
+        minPrice,
+        maxPrice,
+        pricePer40Kg,
+        unit,
+        source,
+        date,
+      };
+    })
+    .filter(
+      (item) =>
+        !existingCloudIds.has(item.docId) &&
+        allowedCropSet.has(item.cropId) &&
+        item.cropName.length >= 2 &&
+        item.mandiId.length >= 2 &&
+        item.city.length >= 2 &&
+        item.source.length >= 2 &&
+        /^\d{4}-\d{2}-\d{2}$/.test(item.date) &&
+        Number.isFinite(item.minPrice) &&
+        item.minPrice >= 50 &&
+        item.minPrice <= 500000 &&
+        Number.isFinite(item.maxPrice) &&
+        item.maxPrice >= item.minPrice &&
+        item.maxPrice <= 500000 &&
+        Number.isFinite(item.pricePer40Kg) &&
+        item.pricePer40Kg >= 50 &&
+        item.pricePer40Kg <= 500000
+    )
+    .slice(0, 400);
+
+  if (prepared.length === 0) return 0;
 
   try {
-    for (let i = 0; i < pending.length; i += 60) {
-      const chunk = pending.slice(i, i + 60);
+    for (let i = 0; i < prepared.length; i += 200) {
+      const chunk = prepared.slice(i, i + 200);
       const batch = writeBatch(db);
-      for (const r of chunk) {
-        const docId = safeIdSlug(
-          r.id || `sync_${r.cropId}_${r.mandiId}_${r.date}`,
-          `sync_${Date.now()}`
-        );
-        const cropName = cleanText(r.cropName || defaultCropName(r.cropId), 60);
-        const city = cleanText(r.city || r.mandiName, 60);
-        const pricePer40Kg = computePricePer40Kg(
-          r.minPrice,
-          r.maxPrice,
-          r.unit,
-          r.pricePer40Kg
-        );
-        batch.set(doc(db, path, docId), {
-          cropId: r.cropId,
-          cropName,
-          mandiId: safeIdSlug(r.mandiId || city, "mandi"),
-          mandiName: city,
-          city,
-          pricePer40Kg,
-          minPrice: Math.round(r.minPrice),
-          maxPrice: Math.round(r.maxPrice),
-          unit: r.unit,
-          source: cleanText(r.source || "amis.pk", 80),
-          date: r.date,
+      for (const item of chunk) {
+        batch.set(doc(db, path, item.docId), {
+          cropId: item.cropId,
+          cropName: item.cropName,
+          mandiId: item.mandiId,
+          mandiName: item.city,
+          city: item.city,
+          pricePer40Kg: item.pricePer40Kg,
+          minPrice: item.minPrice,
+          maxPrice: item.maxPrice,
+          unit: item.unit,
+          source: item.source,
+          date: item.date,
           isDemo: false,
           updatedBy: adminUid,
           createdAt: serverTimestamp(),
@@ -568,7 +609,7 @@ export async function syncLiveRatesToFirestore(
       }
       await batch.commit();
     }
-    return pending.length;
+    return prepared.length;
   } catch (error) {
     handleFirestoreError(error, OperationType.WRITE, path);
   }

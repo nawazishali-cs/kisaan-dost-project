@@ -103,9 +103,21 @@ export function HomeScreen({
   const lang = profile.language;
   const isRtl = lang === "ur" || lang === "ps";
 
-  const districtObj =
-    PAKISTAN_DISTRICTS.find((d) => d.id === profile.districtId) ||
-    PAKISTAN_DISTRICTS[0];
+  const districtObj = (() => {
+    const byId = PAKISTAN_DISTRICTS.find((d) => d.id === profile.districtId);
+    if (byId) return byId;
+    const customQ = profile.customDistrict?.trim().toLowerCase();
+    if (customQ) {
+      const byName = PAKISTAN_DISTRICTS.find(
+        (d) =>
+          d.names.en.toLowerCase() === customQ ||
+          d.names.ur === profile.customDistrict?.trim() ||
+          d.names.ps === profile.customDistrict?.trim()
+      );
+      if (byName) return byName;
+    }
+    return PAKISTAN_DISTRICTS[0];
+  })();
 
   const districtLabel = (() => {
     if (profile.customDistrict?.trim()) return profile.customDistrict.trim();
@@ -114,9 +126,7 @@ export function HomeScreen({
 
   useEffect(() => {
     const cached = getCachedWeatherSummary(profile.districtId);
-    if (cached) {
-      setWeather(cached);
-    }
+    setWeather(cached ?? null);
 
     if (!isOnline) {
       setWeatherLoading(false);
@@ -207,12 +217,14 @@ export function HomeScreen({
         if (nextDay.date === todayStr) {
           nextIrrigationText = t.home.irrigateToday;
         } else {
-          const dt = new Date(`${nextDay.date}T00:00:00`);
+          const dt = new Date(`${nextDay.date}T00:00:00Z`);
+          const locale = lang === "ur" ? "ur-PK" : lang === "ps" ? "ps-AF" : "en-PK";
           nextIrrigationText = Number.isNaN(dt.getTime())
             ? nextDay.date
-            : dt.toLocaleDateString(undefined, {
+            : dt.toLocaleDateString(locale, {
                 month: "short",
                 day: "numeric",
+                timeZone: "UTC",
               });
         }
       } else {
@@ -222,6 +234,7 @@ export function HomeScreen({
 
     return { stageLabel, nextIrrigationText };
   }, [
+    lang,
     primaryCropId,
     profile.primarySowingDate,
     t.home.checkWaterPlan,
@@ -282,7 +295,7 @@ export function HomeScreen({
 
   const liveMeta = useMemo(() => {
     const scans = readLocalJson<SavedScan[]>("kisan_dost_scans_v1");
-    const prices = readLocalJson<{ rates?: MarketRate[] }>("kisan_dost_prices_last_v1");
+    const prices = readLocalJson<{ rates?: MarketRate[] }>("kisan_dost_prices_last_v2");
     const pests = readLocalJson<{ reports?: PestAlertReport[] }>("kisan_dost_pests_last_v1");
 
     const scanMeta =
@@ -302,7 +315,9 @@ export function HomeScreen({
         ? prices.rates.find((r) => r.cropId === primaryCropId) || prices.rates[0]
         : null;
     const priceMeta = matchingRate
-      ? `${t.market.pkrUnit} ${matchingRate.minPrice.toLocaleString()}–${matchingRate.maxPrice.toLocaleString()}`
+      ? matchingRate.minPrice === matchingRate.maxPrice
+        ? `${t.market.pkrUnit} ${(matchingRate.pricePer40Kg ?? matchingRate.minPrice).toLocaleString()} / 40 kg`
+        : `${t.market.pkrUnit} ${matchingRate.minPrice.toLocaleString()}–${matchingRate.maxPrice.toLocaleString()}`
       : null;
 
     const pestMeta =

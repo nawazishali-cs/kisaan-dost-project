@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import {
   AlertTriangle,
   BookmarkCheck,
@@ -40,9 +40,14 @@ export function FertilizerCalculatorScreen({
 
   const [audioLoading, setAudioLoading] = useState(false);
   const [speaking, setSpeaking] = useState(false);
+  const unmountedRef = useRef(false);
 
   useEffect(() => {
-    return () => stopSpeaking();
+    unmountedRef.current = false;
+    return () => {
+      unmountedRef.current = true;
+      stopSpeaking();
+    };
   }, []);
 
   const numericArea = useMemo(() => {
@@ -107,14 +112,17 @@ export function FertilizerCalculatorScreen({
 
     void speakText(summaryText, lang, {
       onLoading: () => {
+        if (unmountedRef.current) return;
         setAudioLoading(true);
         setSpeaking(false);
       },
       onPlay: () => {
+        if (unmountedRef.current) return;
         setAudioLoading(false);
         setSpeaking(true);
       },
       onEnd: () => {
+        if (unmountedRef.current) return;
         setAudioLoading(false);
         setSpeaking(false);
       },

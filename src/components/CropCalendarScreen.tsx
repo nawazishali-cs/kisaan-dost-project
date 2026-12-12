@@ -19,11 +19,24 @@ interface CropCalendarScreenProps {
   onNavigate: (screen: ScreenId) => void;
 }
 
-function addDaysFormatted(baseDateStr: string, offsetDays: number): string {
+function addDaysFormatted(
+  baseDateStr: string,
+  offsetDays: number,
+  lang: "en" | "ur" | "ps"
+): string {
   const ms = Date.parse(`${baseDateStr}T00:00:00Z`);
   if (!Number.isFinite(ms)) return "";
   const dt = new Date(ms + offsetDays * 86400000);
-  return dt.toLocaleDateString(undefined, { month: "short", day: "numeric" });
+  const locale = lang === "ur" ? "ur-PK" : lang === "ps" ? "ps-AF" : "en-PK";
+  try {
+    return dt.toLocaleDateString(locale, {
+      month: "short",
+      day: "numeric",
+      timeZone: "UTC",
+    });
+  } catch {
+    return dt.toISOString().slice(5, 10);
+  }
 }
 
 export function CropCalendarScreen({
@@ -224,8 +237,8 @@ export function CropCalendarScreen({
           const Icon = stageIcons[stage.id];
           const isCurrent =
             daysSinceSowing >= stage.startDay && daysSinceSowing <= stage.endDay;
-          const startStr = addDaysFormatted(sowingDate, stage.startDay);
-          const endStr = addDaysFormatted(sowingDate, stage.endDay);
+          const startStr = addDaysFormatted(sowingDate, stage.startDay, lang);
+          const endStr = addDaysFormatted(sowingDate, stage.endDay, lang);
 
           return (
             <article

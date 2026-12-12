@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import {
   BookOpen,
   CheckCircle2,
@@ -50,14 +50,19 @@ export function OfflineLibraryScreen({
     getSavedFertilizerPlans()
   );
   const [cachedWeather] = useState<CurrentWeatherData | null>(() =>
-    getCachedWeatherSummary()
+    getCachedWeatherSummary(profile.districtId)
   );
 
   const [speakingId, setSpeakingId] = useState<string | null>(null);
   const [audioLoadingId, setAudioLoadingId] = useState<string | null>(null);
+  const unmountedRef = useRef(false);
 
   useEffect(() => {
-    return () => stopSpeaking();
+    unmountedRef.current = false;
+    return () => {
+      unmountedRef.current = true;
+      stopSpeaking();
+    };
   }, []);
 
   function handlePlay(id: string, text: string, voiceLang: FarmerProfile["language"] | "pa") {
@@ -69,14 +74,17 @@ export function OfflineLibraryScreen({
     }
     void speakText(text, voiceLang, {
       onLoading: () => {
+        if (unmountedRef.current) return;
         setAudioLoadingId(id);
         setSpeakingId(null);
       },
       onPlay: () => {
+        if (unmountedRef.current) return;
         setAudioLoadingId(null);
         setSpeakingId(id);
       },
       onEnd: () => {
+        if (unmountedRef.current) return;
         setAudioLoadingId(null);
         setSpeakingId(null);
       },

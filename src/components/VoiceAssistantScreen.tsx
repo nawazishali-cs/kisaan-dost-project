@@ -22,6 +22,7 @@ import {
   getSavedAdviceList,
   saveAdviceEntry,
 } from "../utils/offlineStore";
+import { buildAppContextForAssistant } from "../utils/appContextBuilder";
 
 interface VoiceAssistantScreenProps {
   profile: FarmerProfile;
@@ -114,6 +115,7 @@ export function VoiceAssistantScreen({
 
     try {
       const apiLang = targetDialect === "pa" ? "ur" : targetDialect;
+      const appContext = buildAppContextForAssistant(profile);
       const res = await fetch("/api/crop-doctor/ask", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -124,6 +126,7 @@ export function VoiceAssistantScreen({
           district: districtName,
           crops: cropNames,
           history: recentHistory,
+          appContext,
         }),
       });
       const data = (await res.json()) as { answer?: string; message?: string };

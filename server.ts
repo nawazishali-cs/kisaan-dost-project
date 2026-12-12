@@ -116,14 +116,14 @@ async function fetchOpenMeteoJson<T>(url: string, cacheKey: string): Promise<T> 
 
 let cachedApiKey: string | null = null;
 let cachedAi: GoogleGenAI | null = null;
-let cachedTtsAi: GoogleGenAI | null = null;
+let cachedV1BetaAi: GoogleGenAI | null = null;
 
 function getAiClients() {
   const apiKey = process.env.GEMINI_API_KEY?.trim();
   if (!apiKey) {
     return null;
   }
-  if (cachedApiKey !== apiKey || !cachedAi || !cachedTtsAi) {
+  if (cachedApiKey !== apiKey || !cachedAi || !cachedV1BetaAi) {
     cachedApiKey = apiKey;
     cachedAi = new GoogleGenAI({
       apiKey,
@@ -133,7 +133,8 @@ function getAiClients() {
         },
       },
     });
-    cachedTtsAi = new GoogleGenAI({
+    // Speech (TTS) and audio transcription (gemini-3.5-transcribe) require v1beta (SDK 3.0+ defaults to v1).
+    cachedV1BetaAi = new GoogleGenAI({
       apiKey,
       apiVersion: "v1beta",
       httpOptions: {
@@ -143,7 +144,7 @@ function getAiClients() {
       },
     });
   }
-  return { ai: cachedAi, ttsAi: cachedTtsAi };
+  return { ai: cachedAi, ttsAi: cachedV1BetaAi, betaAi: cachedV1BetaAi };
 }
 
 function isTransientBusyError(err: unknown): boolean {
@@ -554,26 +555,43 @@ CRITICAL RULES:
       const activeDialect: VoiceDialect = voiceDialect || language;
       const targetLang = languageName(activeDialect);
 
-      const response = await clients.ai.models.generateContent({
-        model: "gemini-3.5-transcribe",
-        contents: {
-          parts: [
-            {
-              inlineData: {
-                mimeType: safeMime,
-                data: audioBase64,
-              },
+      const audioContents = {
+        parts: [
+          {
+            inlineData: {
+              mimeType: safeMime,
+              data: audioBase64,
             },
-            {
-              text: `Transcribe this farmer's spoken question accurately in ${targetLang}. Preserve natural farming words. Return ONLY the transcribed text with no extra labels or commentary. If the audio is silent or unintelligible, return an empty string.`,
-            },
-          ],
-        },
-      });
+          },
+          {
+            text: `Transcribe this farmer's spoken question accurately in ${targetLang}.${activeDialect === "ur" || activeDialect === "pa" ? " Always write in Perso-Arabic Urdu/Shahmukhi script (اردو / شاہ مکھی), never Devanagari." : ""} Preserve natural farming words. Return ONLY the transcribed text with no extra labels or commentary. If the audio is silent or unintelligible, return an empty string.`,
+          },
+        ],
+      };
+
+      let response;
+      try {
+        response = await clients.betaAi.models.generateContent({
+          model: "gemini-3.5-transcribe",
+          contents: audioContents,
+        });
+      } catch (primaryErr) {
+        if (!isTransientBusyError(primaryErr)) {
+          throw primaryErr;
+        }
+        response = await clients.ai.models.generateContent({
+          model: "gemini-4-hydrogen",
+          contents: audioContents,
+        });
+      }
 
       const transcript = (response.text ?? "").trim();
       return res.json({ transcript });
     } catch (err) {
+      const rawMsg = err instanceof Error ? err.message : String(err);
+      if (rawMsg.toLowerCase().includes("invalid_argument") || rawMsg.toLowerCase().includes("unable to process input")) {
+        return res.json({ transcript: "" });
+      }
       console.error("Crop Doctor transcribe error:", err);
       const classified = classifyGeminiError(err);
       return res.status(classified.status).json({
@@ -601,6 +619,7 @@ CRITICAL RULES:
         district = "",
         crops = [],
         history = [],
+        appContext,
       } = req.body as {
         question?: string;
         language?: SupportedLanguage;
@@ -609,6 +628,7 @@ CRITICAL RULES:
         district?: string;
         crops?: string[];
         history?: Array<{ role: "user" | "assistant"; text: string }>;
+        appContext?: Record<string, unknown>;
       };
 
       if (!question || typeof question !== "string" || question.trim().length === 0) {
@@ -625,18 +645,260 @@ CRITICAL RULES:
       const recentHistory = Array.isArray(history)
         ? history
             .slice(-6)
-            .map((h) => `${h.role === "user" ? "Farmer" : "Crop Doctor"}: ${h.text}`)
+            .map((h) => `${h.role === "user" ? "Farmer" : "Kisan Dost"}: ${h.text}`)
             .join("\n")
         : "";
 
-      const systemInstruction = `You are Kisan Dost, a trusted agricultural advisor helping small farmers in Pakistan.
-Always answer strictly in ${targetLang} using short, plain, friendly sentences easy to understand when read aloud (max 3–4 short sentences).
+      // ---- Assemble Live Server + App Data Snapshot ----
+      const qLower = question.toLowerCase();
+      const cropAliases: Record<string, string[]> = {
+        wheat: ["wheat", "gandum", "گندم", "غنم"],
+        cotton: ["cotton", "kapas", "کپاس", "پنبه"],
+        rice: ["rice", "chawal", "dhan", "basmati", "چاول", "دھان", "وریجې"],
+        sugarcane: ["sugarcane", "cane", "ganna", "گنا", "ګني"],
+        maize: ["maize", "corn", "makki", "مکئی", "جوار"],
+        mango: ["mango", "aam", "آم", "ام"],
+        potato: ["potato", "aloo", "آلو", "الوګان"],
+        tomato: ["tomato", "tamatar", "ٹماٹر", "ټماټر"],
+        onion: ["onion", "pyaz", "پیاز"],
+        chilli: ["chilli", "chili", "mirch", "مرچ", "مرچکی"],
+      };
+      const mentionedCrops = new Set<string>(
+        Object.entries(cropAliases)
+          .filter(([, words]) => words.some((w) => qLower.includes(w)))
+          .map(([id]) => id)
+      );
+
+      // Ensure live mandi rates are available on first call if startup sync is still warming up
+      let mandiStatus = mandiSyncService.getStatus();
+      if (!mandiStatus.lastSyncAt) {
+        try {
+          await Promise.race([
+            mandiSyncService.syncNow(false),
+            new Promise((resolve) => setTimeout(resolve, 2500)),
+          ]);
+          mandiStatus = mandiSyncService.getStatus();
+        } catch {
+          // Proceed with cached/stored rates
+        }
+      }
+
+      const clientCachedRates = Array.isArray(appContext?.cachedMarketRates)
+        ? (appContext.cachedMarketRates as Array<{
+            cropId: string;
+            cropName?: string;
+            city?: string;
+            pricePer40Kg?: number;
+            minPrice: number;
+            maxPrice: number;
+            date: string;
+            source: string;
+          }>)
+        : [];
+
+      type CompactRate = {
+        cropId: string;
+        cropName: string;
+        city: string;
+        pricePer40Kg: number;
+        date: string;
+        source: string;
+        isYesterdayFallback: boolean;
+      };
+
+      const rateMap = new Map<string, CompactRate>();
+      const todayStr = mandiStatus.todayDate || new Date().toISOString().slice(0, 10);
+
+      for (const r of [...listMarketRates(), ...mandiStatus.rates]) {
+        const city = "city" in r && r.city ? r.city : r.mandiName;
+        const p40 =
+          "pricePer40Kg" in r && typeof r.pricePer40Kg === "number"
+            ? r.pricePer40Kg
+            : Math.round((r.minPrice + r.maxPrice) / 2);
+        const key = `${r.cropId}::${city.toLowerCase()}::${r.source}`;
+        const prev = rateMap.get(key);
+        if (!prev || r.date > prev.date) {
+          rateMap.set(key, {
+            cropId: r.cropId,
+            cropName: "cropName" in r && r.cropName ? r.cropName : r.cropId,
+            city,
+            pricePer40Kg: p40,
+            date: r.date,
+            source: r.source,
+            isYesterdayFallback: r.date < todayStr,
+          });
+        }
+      }
+      // Client cached rates (includes admin Firestore edits) override server entries for same crop/city/source
+      for (const r of clientCachedRates) {
+        const city = r.city || "Multan";
+        const p40 =
+          typeof r.pricePer40Kg === "number"
+            ? r.pricePer40Kg
+            : Math.round((r.minPrice + r.maxPrice) / 2);
+        const key = `${r.cropId}::${city.toLowerCase()}::${r.source}`;
+        rateMap.set(key, {
+          cropId: r.cropId,
+          cropName: r.cropName || r.cropId,
+          city,
+          pricePer40Kg: p40,
+          date: r.date,
+          source: r.source,
+          isYesterdayFallback: r.date < todayStr,
+        });
+      }
+
+      const allRates = Array.from(rateMap.values()).sort((a, b) =>
+        b.date.localeCompare(a.date)
+      );
+      const districtLower = district.trim().toLowerCase();
+      const activeCropSet = new Set(crops.map((c) => c.trim().toLowerCase()));
+
+      const priorityRates: CompactRate[] = [];
+      const seenKeys = new Set<string>();
+      const pushRate = (r: CompactRate) => {
+        const k = `${r.cropId}|${r.city}|${r.source}`;
+        if (seenKeys.has(k) || priorityRates.length >= 65) return;
+        seenKeys.add(k);
+        priorityRates.push(r);
+      };
+
+      // 1) Rates matching crop OR city mentioned in the user's question
+      for (const r of allRates) {
+        const cityLower = r.city.toLowerCase();
+        if (
+          mentionedCrops.has(r.cropId) ||
+          (cityLower.length >= 3 && qLower.includes(cityLower))
+        ) {
+          pushRate(r);
+        }
+      }
+      // 2) Rates for farmer's district & active crops
+      for (const r of allRates) {
+        const cityLower = r.city.toLowerCase();
+        if (
+          (districtLower && cityLower.includes(districtLower)) ||
+          activeCropSet.has(r.cropId) ||
+          activeCropSet.has(r.cropName.toLowerCase())
+        ) {
+          pushRate(r);
+        }
+      }
+      // 3) At least 2 latest benchmark rates for every crop
+      const perCropCount = new Map<string, number>();
+      for (const r of allRates) {
+        const cnt = perCropCount.get(r.cropId) || 0;
+        if (cnt < 2) {
+          pushRate(r);
+          perCropCount.set(r.cropId, cnt + 1);
+        }
+      }
+
+      // Live Weather fallback if client has no cached weather
+      let weatherSnapshot = appContext?.weatherNow ?? null;
+      if (!weatherSnapshot) {
+        const farmProf = appContext?.farmProfile as
+          | { lat?: number; lon?: number; districtName?: string }
+          | undefined;
+        const wLat = typeof farmProf?.lat === "number" ? farmProf.lat : 30.1575;
+        const wLon = typeof farmProf?.lon === "number" ? farmProf.lon : 71.5249;
+        try {
+          const url = `https://api.open-meteo.com/v1/forecast?latitude=${wLat}&longitude=${wLon}&current=temperature_2m,relative_humidity_2m,weather_code,wind_speed_10m&daily=precipitation_probability_max&timezone=auto&forecast_days=2`;
+          const wData = await Promise.race([
+            fetchOpenMeteoJson<{
+              current?: {
+                temperature_2m?: number;
+                relative_humidity_2m?: number;
+                weather_code?: number;
+                wind_speed_10m?: number;
+              };
+              daily?: { precipitation_probability_max?: number[] };
+            }>(url, `ask_weather_${wLat.toFixed(2)}_${wLon.toFixed(2)}`),
+            new Promise<null>((resolve) => setTimeout(() => resolve(null), 2000)),
+          ]);
+          if (wData?.current) {
+            weatherSnapshot = {
+              districtName: farmProf?.districtName || district || "Multan",
+              temperatureC: Math.round(wData.current.temperature_2m ?? 25),
+              humidityPct: Math.round(wData.current.relative_humidity_2m ?? 45),
+              windSpeedKmh: Math.round(wData.current.wind_speed_10m ?? 10),
+              weatherCode: wData.current.weather_code ?? 0,
+              rainProb: Math.round(wData.daily?.precipitation_probability_max?.[0] ?? 0),
+            };
+          }
+        } catch {
+          // Ignore weather timeout
+        }
+      }
+
+      // Merge Pest Alerts & Disease Reference
+      const mergedPests = [
+        ...(Array.isArray(appContext?.cachedPestAlerts)
+          ? (appContext.cachedPestAlerts as unknown[])
+          : []),
+        ...listPestReports()
+          .slice(0, 8)
+          .map((p) => ({
+            cropId: p.cropId,
+            districtName: p.districtName,
+            status: p.status,
+            description: p.description,
+          })),
+      ].slice(0, 14);
+
+      const mergedDiseases = [
+        ...(Array.isArray(appContext?.cachedDiseaseReference)
+          ? (appContext.cachedDiseaseReference as unknown[])
+          : []),
+        ...listDiseaseEntries()
+          .slice(0, 12)
+          .map((e) => ({
+            cropId: e.cropId,
+            diseaseName: e.diseaseName,
+            symptoms: e.symptoms,
+            guidance: e.guidance,
+            status: e.status,
+          })),
+      ].slice(0, 16);
+
+      const compactAppData = {
+        todayDate: todayStr,
+        farmProfile: appContext?.farmProfile ?? {
+          districtName: district || "Pakistan",
+          activeCrops: crops,
+        },
+        weatherNow: weatherSnapshot,
+        waterPlan: appContext?.waterPlan ?? null,
+        todayTasks: appContext?.todayTasks ?? [],
+        fertilizerRecommendations: appContext?.fertilizerRecommendations ?? [],
+        savedFertilizerPlans: appContext?.savedFertilizerPlans ?? [],
+        cropCalendars: appContext?.cropCalendars ?? [],
+        marketRatesPer40Kg: priorityRates.map((r) => ({
+          crop: r.cropName,
+          city: r.city,
+          pricePer40KgRs: r.pricePer40Kg,
+          date: r.date,
+          source: r.source,
+          ...(r.isYesterdayFallback ? { note: "Kal ka rate hai" } : {}),
+        })),
+        pestAlerts: mergedPests,
+        diseaseReference: mergedDiseases,
+        recentLeafScans: appContext?.recentLeafScans ?? [],
+      };
+
+      const systemInstruction = `You are Kisan Dost, a knowledgeable and helpful Pakistani agricultural advisor with full access to all data inside the user's Kisan Dost app.
+Always answer strictly in ${targetLang} using clear, friendly, spoken-style sentences (3–5 short sentences, easy to read aloud).
 Farmer district: "${district || "Pakistan"}". Main crops: "${cropHint}".
 Current leaf diagnosis context: ${contextText}.
-STRICT SAFETY RULES:
-- NEVER invent, give, or guess pesticide doses, spray amounts, ml/liter, grams/acre, or chemical mixing instructions.
-- If the farmer asks what spray or dose to use, tell them clearly to follow the exact product label and consult their local agriculture officer (Zarai Markaz).
-- If unsure about something that needs a field inspection, say so honestly and advise contacting a local agriculture officer.`;
+
+COMPLETE LIVE & LOCAL APP DATA (JSON):
+${JSON.stringify(compactAppData)}
+
+IMPORTANT ANSWERING RULES:
+- Use the app data above directly to answer questions about today's weather, farm overview, today's tasks, irrigation/water planner schedule, crop calendars/sowing dates, fertilizer calculator bags (DAP, Urea, SOP), live mandi prices per 40 kg (from amis.pk, mandioye.com, or admin updates — mention "Kal ka rate hai" if using yesterday's date), pest alerts, recent leaf scans, and disease guides.
+- ALWAYS give a helpful, direct, confident answer to ANY farming or app question using the app data and reliable Pakistani agronomic knowledge. NEVER say "I don't know", "I cannot check", or "I don't have access to that information".
+- If an exact city's mandi rate isn't listed, share the nearest city's rate or average rate from the marketRatesPer40Kg data and name that city/date clearly.
+- Safety for chemical sprays: NEVER invent exact chemical spray ml/liter or grams/acre doses; give practical preventive/cultural care and advise following the product label and local Zarai Markaz (agriculture officer) for exact spray dosage.`;
 
       const prompt = recentHistory
         ? `Previous conversation:\n${recentHistory}\n\nFarmer's new question: ${question.trim()}`

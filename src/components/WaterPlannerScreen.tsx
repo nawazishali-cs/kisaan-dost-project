@@ -109,7 +109,9 @@ export function WaterPlannerScreen({
   }, [profile.customDistrict, profile.districtId]);
 
   const [cropId, setCropId] = useState<string>(profile.crops[0] || "wheat");
-  const [sowingDate, setSowingDate] = useState<string>(defaultSowingDate);
+  const [sowingDate, setSowingDate] = useState<string>(
+    () => profile.primarySowingDate || defaultSowingDate()
+  );
   const [soilType, setSoilType] = useState<SoilType>("loamy");
   const [districtId, setDistrictId] = useState<string>(initialDistrictId);
   const userEditedInputsRef = useRef(false);
@@ -127,8 +129,11 @@ export function WaterPlannerScreen({
     if (profile.crops[0]) {
       setCropId(profile.crops[0]);
     }
+    if (profile.primarySowingDate) {
+      setSowingDate(profile.primarySowingDate);
+    }
     setDistrictId(initialDistrictId);
-  }, [profile.crops, initialDistrictId]);
+  }, [profile.crops, profile.primarySowingDate, initialDistrictId]);
 
   const selectedDistrict = useMemo(() => {
     return (

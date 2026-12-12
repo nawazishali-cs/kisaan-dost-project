@@ -150,12 +150,26 @@ function mergeCloudAndLiveRates(
 
   // Firestore documents (including admin-edited overrides) always win
   for (const c of cloudRates) {
+    // Also remove any live scraped row sharing the exact same doc id (even if admin changed city/date/source)
+    for (const [existingKey, existingVal] of map.entries()) {
+      if (existingVal.id === c.id) {
+        map.delete(existingKey);
+      }
+    }
+
     const srcTag = c.source.toLowerCase().includes("mandioye")
       ? "mandioye"
       : c.source.toLowerCase().includes("amis")
         ? "amis"
         : "admin";
     const key = `${c.cropId}::${c.mandiId}::${c.date}::${srcTag}`;
+
+    if (c.id.startsWith("mandioye_")) {
+      map.delete(`${c.cropId}::${c.mandiId}::${c.date}::mandioye`);
+    } else if (c.id.startsWith("amis_")) {
+      map.delete(`${c.cropId}::${c.mandiId}::${c.date}::amis`);
+    }
+
     // If admin edited a rate for crop+city+date, also override any scraped entry for that crop+city+date
     if (srcTag === "admin") {
       map.delete(`${c.cropId}::${c.mandiId}::${c.date}::amis`);
@@ -369,6 +383,7 @@ export function MarketPricesScreen({
       return;
     }
 
+    let active = true;
     autoSyncedDayRef.current = todayDate;
     const existingIds = new Set(rates.filter((r) => r.isCloudDoc).map((r) => r.id));
     const todaysLive = liveRatesFeed.filter((r) => r.date === todayDate);
@@ -381,11 +396,15 @@ export function MarketPricesScreen({
         } catch {
           // ignore
         }
-        if (count > 0) {
+        if (active && count > 0) {
           void fetchRates();
         }
       })
       .catch(() => undefined);
+
+    return () => {
+      active = false;
+    };
   }, [fetchRates, firebaseUser, isAdmin, isOnline, liveRatesFeed, rates, todayDate]);
 
   const cropName = useCallback(
@@ -619,12 +638,31 @@ export function MarketPricesScreen({
     if (!firebaseUser || !isAdmin || !editingRate) return;
     setEditError("");
     setEditSuccess("");
+    const p40Num = Number(editPrice40Kg);
+    if (!Number.isFinite(p40Num) || p40Num < 50 || p40Num > 500000) {
+      setEditError("Price per 40 kg must be between 50 and 500,000 Rs.");
+      return;
+    }
+    const p40 = Math.round(p40Num);
+    const rawMinNum = editMin.trim() ? Number(editMin) : p40;
+    const rawMaxNum = editMax.trim() ? Number(editMax) : p40;
+    if (
+      !Number.isFinite(rawMinNum) ||
+      rawMinNum < 50 ||
+      rawMinNum > 500000 ||
+      !Number.isFinite(rawMaxNum) ||
+      rawMaxNum < 50 ||
+      rawMaxNum > 500000
+    ) {
+      setEditError("Min and Max prices must be between 50 and 500,000 Rs.");
+      return;
+    }
+
     setEditBusy(true);
 
     try {
-      const p40 = Math.round(Number(editPrice40Kg));
-      const rawMin = editMin.trim() ? Math.round(Number(editMin)) : p40;
-      const rawMax = editMax.trim() ? Math.round(Number(editMax)) : p40;
+      const rawMin = Math.round(rawMinNum);
+      const rawMax = Math.round(rawMaxNum);
       const minVal = Math.min(rawMin, p40);
       const maxVal = Math.max(rawMax, p40);
 

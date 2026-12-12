@@ -41,6 +41,7 @@ import {
 } from "../utils/imageUtils";
 import { speakText, stopSpeaking } from "../utils/audioPlayer";
 import { saveAdviceEntry } from "../utils/offlineStore";
+import { buildAppContextForAssistant } from "../utils/appContextBuilder";
 
 interface CropDoctorScreenProps {
   profile: FarmerProfile;
@@ -364,14 +365,17 @@ export function CropDoctorScreen({
 
     await speakText(text, lang, {
       onLoading: () => {
+        if (unmountedRef.current) return;
         setAudioLoadingId(id);
         setSpeakingId(null);
       },
       onPlay: () => {
+        if (unmountedRef.current) return;
         setAudioLoadingId(null);
         setSpeakingId(id);
       },
       onEnd: () => {
+        if (unmountedRef.current) return;
         setAudioLoadingId(null);
         setSpeakingId(null);
       },
@@ -399,6 +403,7 @@ export function CropDoctorScreen({
     setAsking(true);
 
     try {
+      const appContext = buildAppContextForAssistant(profile);
       const res = await fetch("/api/crop-doctor/ask", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -409,6 +414,7 @@ export function CropDoctorScreen({
           district: districtName,
           crops: cropNames,
           history: messages.map((m) => ({ role: m.role, text: m.text })),
+          appContext,
         }),
       });
       const data = await res.json();

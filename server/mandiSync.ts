@@ -123,24 +123,104 @@ const CITY_ALIASES = new Map<string, { id: string; name: string }>([
   ["bhakkar", { id: "bhakkar", name: "Bhakkar" }],
   ["dgkhan", { id: "dera_ghazi_khan", name: "Dera Ghazi Khan" }],
   ["d_g_khan", { id: "dera_ghazi_khan", name: "Dera Ghazi Khan" }],
+  ["deraghazikhan", { id: "dera_ghazi_khan", name: "Dera Ghazi Khan" }],
   ["dera_ghazi_khan", { id: "dera_ghazi_khan", name: "Dera Ghazi Khan" }],
   ["dikhan", { id: "di_khan", name: "D.I. Khan" }],
   ["d_i_khan", { id: "di_khan", name: "D.I. Khan" }],
   ["dera_ismail_khan", { id: "di_khan", name: "D.I. Khan" }],
   ["nawabshah", { id: "shaheed_benazirabad", name: "Nawabshah (SBA)" }],
+  ["nawabshah_sba", { id: "shaheed_benazirabad", name: "Nawabshah (SBA)" }],
   ["shaheed_benazirabad", { id: "shaheed_benazirabad", name: "Nawabshah (SBA)" }],
   ["kotaddu", { id: "kot_addu", name: "Kot Addu" }],
   ["kot_addu", { id: "kot_addu", name: "Kot Addu" }],
   ["abdulhakim", { id: "abdul_hakim", name: "Abdul Hakim" }],
   ["abdul_hakim", { id: "abdul_hakim", name: "Abdul Hakim" }],
   ["ahmadpureast", { id: "ahmad_pur_east", name: "Ahmad Pur East" }],
+  ["ahmedpureast", { id: "ahmad_pur_east", name: "Ahmad Pur East" }],
+  ["ahmad_pur_east", { id: "ahmad_pur_east", name: "Ahmad Pur East" }],
   ["pirmahal", { id: "pir_mahal", name: "Pir Mahal" }],
+  ["pir_mahal", { id: "pir_mahal", name: "Pir Mahal" }],
   ["mamunkanjan", { id: "mamu_kanjan", name: "Mamu Kanjan" }],
+  ["mamu_kanjan", { id: "mamu_kanjan", name: "Mamu Kanjan" }],
   ["rahimyarkhan", { id: "rahim_yar_khan", name: "Rahim Yar Khan" }],
+  ["rahim_yar_khan", { id: "rahim_yar_khan", name: "Rahim Yar Khan" }],
   ["rykhan", { id: "rahim_yar_khan", name: "Rahim Yar Khan" }],
   ["ttsingh", { id: "toba_tek_singh", name: "Toba Tek Singh" }],
   ["tobateksingh", { id: "toba_tek_singh", name: "Toba Tek Singh" }],
+  ["toba_tek_singh", { id: "toba_tek_singh", name: "Toba Tek Singh" }],
   ["mbgdin", { id: "mandi_bahauddin", name: "Mandi Bahauddin" }],
+  ["mandibahauddin", { id: "mandi_bahauddin", name: "Mandi Bahauddin" }],
+  ["mandi_bahauddin", { id: "mandi_bahauddin", name: "Mandi Bahauddin" }],
+  ["gujarkhan", { id: "gujar_khan", name: "Gujar Khan" }],
+  ["gujar_khan", { id: "gujar_khan", name: "Gujar Khan" }],
+  ["kahrorpacca", { id: "kahror_pacca", name: "Kahror Pacca" }],
+  ["kahror_pacca", { id: "kahror_pacca", name: "Kahror Pacca" }],
+  ["phoolnagar", { id: "phool_nagar", name: "Phool Nagar" }],
+  ["phool_nagar", { id: "phool_nagar", name: "Phool Nagar" }],
+  ["sadiqabad", { id: "sadiqabad", name: "Sadiqabad" }],
+  ["sadiq_abad", { id: "sadiqabad", name: "Sadiqabad" }],
+  ["kalurkot", { id: "kalur_kot", name: "Kalur Kot" }],
+  ["kalur_kot", { id: "kalur_kot", name: "Kalur Kot" }],
+  ["renalakhurd", { id: "renala_khurd", name: "Renala Khurd" }],
+  ["renala_khurd", { id: "renala_khurd", name: "Renala Khurd" }],
+  ["arifwala", { id: "arifwala", name: "Arifwala" }],
+  ["arif_wala", { id: "arifwala", name: "Arifwala" }],
+  ["burewala", { id: "burewala", name: "Burewala" }],
+  ["bure_wala", { id: "burewala", name: "Burewala" }],
+  ["jampur", { id: "jampur", name: "Jampur" }],
+  ["jam_pur", { id: "jampur", name: "Jampur" }],
+  ["pakpattan", { id: "pakpattan", name: "Pakpattan" }],
+  ["pak_pattan", { id: "pakpattan", name: "Pakpattan" }],
+  ["rajanpur", { id: "rajanpur", name: "Rajanpur" }],
+  ["rajan_pur", { id: "rajanpur", name: "Rajanpur" }],
+  ["talagang", { id: "talagang", name: "Talagang" }],
+  ["kabirwala", { id: "kabirwala", name: "Kabirwala" }],
+  ["kabir_wala", { id: "kabirwala", name: "Kabirwala" }],
+  ["mianchannu", { id: "mian_channu", name: "Mian Channu" }],
+  ["mian_channu", { id: "mian_channu", name: "Mian Channu" }],
+  ["khanpur", { id: "khanpur", name: "Khanpur" }],
+  ["khan_pur", { id: "khanpur", name: "Khanpur" }],
+  ["hasilpur", { id: "hasilpur", name: "Hasilpur" }],
+  ["hasil_pur", { id: "hasilpur", name: "Hasilpur" }],
+  ["tandlianwala", { id: "tandlianwala", name: "Tandlianwala" }],
+  ["tandlian_wala", { id: "tandlianwala", name: "Tandlianwala" }],
+  ["nankanasahib", { id: "nankana_sahib", name: "Nankana Sahib" }],
+  ["nankana_sahib", { id: "nankana_sahib", name: "Nankana Sahib" }],
+  ["kotmomin", { id: "kot_momin", name: "Kot Momin" }],
+  ["kot_momin", { id: "kot_momin", name: "Kot Momin" }],
+  ["pinddadankhan", { id: "pind_dadan_khan", name: "Pind Dadan Khan" }],
+  ["pind_dadan_khan", { id: "pind_dadan_khan", name: "Pind Dadan Khan" }],
+  ["fatehjang", { id: "fateh_jang", name: "Fateh Jang" }],
+  ["fateh_jang", { id: "fateh_jang", name: "Fateh Jang" }],
+  ["fortabbas", { id: "fort_abbas", name: "Fort Abbas" }],
+  ["fort_abbas", { id: "fort_abbas", name: "Fort Abbas" }],
+  ["haroonabad", { id: "haroonabad", name: "Haroonabad" }],
+  ["haroon_abad", { id: "haroonabad", name: "Haroonabad" }],
+  ["liaquatpur", { id: "liaquatpur", name: "Liaquatpur" }],
+  ["liaquat_pur", { id: "liaquatpur", name: "Liaquatpur" }],
+  ["alipurchattha", { id: "alipur_chattha", name: "Alipur Chattha" }],
+  ["alipur_chattha", { id: "alipur_chattha", name: "Alipur Chattha" }],
+  ["sanglahill", { id: "sangla_hill", name: "Sangla Hill" }],
+  ["sangla_hill", { id: "sangla_hill", name: "Sangla Hill" }],
+  ["chakjhumra", { id: "chak_jhumra", name: "Chak Jhumra" }],
+  ["chak_jhumra", { id: "chak_jhumra", name: "Chak Jhumra" }],
+  ["pindibhattian", { id: "pindi_bhattian", name: "Pindi Bhattian" }],
+  ["pindi_bhattian", { id: "pindi_bhattian", name: "Pindi Bhattian" }],
+  ["hassanabdal", { id: "hassan_abdal", name: "Hassan Abdal" }],
+  ["hassan_abdal", { id: "hassan_abdal", name: "Hassan Abdal" }],
+  ["kallarkahar", { id: "kallar_kahar", name: "Kallar Kahar" }],
+  ["kallar_kahar", { id: "kallar_kahar", name: "Kallar Kahar" }],
+  ["taunsasharif", { id: "taunsa", name: "Taunsa" }],
+  ["taunsa_sharif", { id: "taunsa", name: "Taunsa" }],
+  ["taunsa", { id: "taunsa", name: "Taunsa" }],
+  ["depalpur", { id: "depalpur", name: "Depalpur" }],
+  ["dipalpur", { id: "depalpur", name: "Depalpur" }],
+  ["sheikhupura", { id: "sheikhupura", name: "Sheikhupura" }],
+  ["shaikhupura", { id: "sheikhupura", name: "Sheikhupura" }],
+  ["dunyapur", { id: "dunyapur", name: "Dunyapur" }],
+  ["duniyapur", { id: "dunyapur", name: "Dunyapur" }],
+  ["mailsi", { id: "mailsi", name: "Mailsi" }],
+  ["mailisi", { id: "mailsi", name: "Mailsi" }],
 ]);
 
 function slugifyCity(raw: string): string {
@@ -156,6 +236,12 @@ function slugifyCity(raw: string): string {
   return clean.length >= 2 ? clean : "mandi";
 }
 
+function toTitleCaseCity(str: string): string {
+  return str
+    .toLowerCase()
+    .replace(/\b[a-z]/g, (ch) => ch.toUpperCase());
+}
+
 function normalizeCityDisplay(raw: string): string {
   const cleaned = raw
     .replace(/&nbsp;?/gi, " ")
@@ -168,7 +254,13 @@ function normalizeCityDisplay(raw: string): string {
     .replace(/\./g, "")
     .replace(/[^a-z0-9]+/g, "_")
     .replace(/^_+|_+$/g, "");
-  return CITY_ALIASES.get(key)?.name ?? cleaned;
+  const mapped = CITY_ALIASES.get(key)?.name;
+  if (mapped) return mapped;
+  // Convert ALL-CAPS or all-lowercase names cleanly to Title Case
+  if (cleaned === cleaned.toUpperCase() || cleaned === cleaned.toLowerCase()) {
+    return toTitleCaseCity(cleaned);
+  }
+  return cleaned;
 }
 
 function convertTo40Kg(value: number, unitText: string): number {
