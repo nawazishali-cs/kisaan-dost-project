@@ -49,7 +49,7 @@ service cloud.firestore {
     // ---- Entity Validation Helpers ----
     function isValidFarmerProfile(data, userId) {
       return data.keys().hasAll(['uid', 'language', 'districtId', 'customDistrict', 'crops', 'onboardingDone', 'updatedAt'])
-        && data.keys().hasOnly(['uid', 'language', 'districtId', 'customDistrict', 'crops', 'onboardingDone', 'updatedAt'])
+        && data.keys().hasOnly(['uid', 'language', 'districtId', 'customDistrict', 'crops', 'onboardingDone', 'cultivatedAreaAcres', 'primarySowingDate', 'updatedAt'])
         && data.uid is string && data.uid == userId && isValidId(data.uid)
         && data.language is string && data.language in ['en', 'ur', 'ps']
         && data.districtId is string && data.districtId.size() >= 1 && data.districtId.size() <= 64 && data.districtId.matches('^[a-zA-Z0-9_\\-]+$')
@@ -57,6 +57,8 @@ service cloud.firestore {
         && data.crops is list && data.crops.size() >= 1 && data.crops.size() <= 10
         && data.crops[0] is string && data.crops[0].size() >= 1 && data.crops[0].size() <= 40
         && data.onboardingDone is bool
+        && (!('cultivatedAreaAcres' in data) || (data.cultivatedAreaAcres is number && data.cultivatedAreaAcres >= 0.1 && data.cultivatedAreaAcres <= 1000))
+        && (!('primarySowingDate' in data) || (data.primarySowingDate is string && (data.primarySowingDate == '' || (data.primarySowingDate.size() == 10 && data.primarySowingDate.matches('^\\d{4}-\\d{2}-\\d{2}$')))))
         && data.updatedAt is timestamp;
     }
 
@@ -125,7 +127,7 @@ service cloud.firestore {
         && isValidFarmerProfile(incoming(), userId)
         && incoming().uid == existing().uid
         && incoming().updatedAt == request.time
-        && incoming().diff(existing()).affectedKeys().hasOnly(['language', 'districtId', 'customDistrict', 'crops', 'onboardingDone', 'updatedAt']);
+        && incoming().diff(existing()).affectedKeys().hasOnly(['language', 'districtId', 'customDistrict', 'crops', 'onboardingDone', 'cultivatedAreaAcres', 'primarySowingDate', 'updatedAt']);
       allow delete: if isValidId(userId) && (isOwner(userId) || isAdmin());
     }
 

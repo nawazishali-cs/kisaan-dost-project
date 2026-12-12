@@ -1,4 +1,5 @@
 export type Language = "en" | "ur" | "ps";
+export type VoiceDialect = "en" | "ur" | "pa" | "ps";
 
 export type ScreenId =
   | "home"
@@ -7,9 +8,14 @@ export type ScreenId =
   | "market_prices"
   | "pest_alerts"
   | "disease_reference"
+  | "voice_assistant"
+  | "crop_calendar"
+  | "fertilizer_calculator"
+  | "offline_library"
   | "farm";
 
 export type SoilType = "sandy" | "loamy" | "clay";
+export type SoilNutrientLevel = "low" | "medium" | "high" | "unknown";
 
 export interface WaterPlanDay {
   date: string;
@@ -42,6 +48,17 @@ export interface WaterPlannerData {
   days: WaterPlanDay[];
 }
 
+export interface CurrentWeatherData {
+  districtId: string;
+  districtName: string;
+  temperatureC: number;
+  weatherCode: number;
+  rainProb: number;
+  humidityPct: number;
+  windSpeedKmh: number;
+  fetchedAt: number;
+}
+
 export type FeatureKey =
   | "crop_doctor"
   | "water_planner"
@@ -54,6 +71,44 @@ export interface FarmerProfile {
   customDistrict?: string;
   crops: string[];
   onboardingDone: boolean;
+  cultivatedAreaAcres?: number;
+  primarySowingDate?: string;
+}
+
+export interface DailyTaskItem {
+  id: string;
+  title: string;
+  description: string;
+  status: "pending" | "done";
+  actionScreen?: ScreenId;
+  priority?: "normal" | "warning";
+}
+
+export interface SavedAdviceEntry {
+  id: string;
+  source: "voice_assistant" | "crop_doctor";
+  dialect: VoiceDialect;
+  question: string;
+  answer: string;
+  cropId?: string;
+  createdAt: number;
+}
+
+export interface SavedFertilizerPlan {
+  id: string;
+  cropId: string;
+  areaAcres: number;
+  areaUnit: "acre" | "kanal";
+  soilN: SoilNutrientLevel;
+  soilP: SoilNutrientLevel;
+  soilK: SoilNutrientLevel;
+  dapBags: number;
+  ureaBags: number;
+  sopBags: number;
+  totalNitrogenKg: number;
+  totalPhosphorusKg: number;
+  totalPotashKg: number;
+  createdAt: number;
 }
 
 export type DiagnosisStatus = "ok" | "blurry" | "not_plant" | "low_confidence";

@@ -278,6 +278,8 @@ export async function fetchFarmerProfileFromFirestore(
     const snap = await getDoc(doc(db, "users", uid));
     if (!snap.exists()) return null;
     const d = snap.data();
+    const areaVal = Number(d.cultivatedAreaAcres);
+    const sowingVal = typeof d.primarySowingDate === "string" ? d.primarySowingDate : "";
     return {
       language:
         d.language === "ur" || d.language === "ps" || d.language === "en"
@@ -287,6 +289,9 @@ export async function fetchFarmerProfileFromFirestore(
       customDistrict: String(d.customDistrict || ""),
       crops: Array.isArray(d.crops) && d.crops.length > 0 ? d.crops : ["wheat"],
       onboardingDone: Boolean(d.onboardingDone),
+      cultivatedAreaAcres:
+        Number.isFinite(areaVal) && areaVal >= 0.1 && areaVal <= 1000 ? areaVal : undefined,
+      primarySowingDate: /^\d{4}-\d{2}-\d{2}$/.test(sowingVal) ? sowingVal : undefined,
     };
   } catch (error) {
     handleFirestoreError(error, OperationType.GET, path);
@@ -303,7 +308,7 @@ export async function saveFarmerProfileToFirestore(
       .slice(0, 10)
       .map((c) => safeIdSlug(c, "wheat").slice(0, 40));
 
-    await setDoc(doc(db, "users", uid), {
+    const payload: Record<string, unknown> = {
       uid,
       language: profile.language,
       districtId: safeIdSlug(profile.districtId || "multan", "multan").slice(0, 64),
@@ -311,7 +316,22 @@ export async function saveFarmerProfileToFirestore(
       crops: safeCrops,
       onboardingDone: Boolean(profile.onboardingDone),
       updatedAt: serverTimestamp(),
-    });
+    };
+
+    if (
+      typeof profile.cultivatedAreaAcres === "number" &&
+      Number.isFinite(profile.cultivatedAreaAcres) &&
+      profile.cultivatedAreaAcres >= 0.1 &&
+      profile.cultivatedAreaAcres <= 1000
+    ) {
+      payload.cultivatedAreaAcres = Number(profile.cultivatedAreaAcres.toFixed(2));
+    }
+
+    if (profile.primarySowingDate && /^\d{4}-\d{2}-\d{2}$/.test(profile.primarySowingDate)) {
+      payload.primarySowingDate = profile.primarySowingDate;
+    }
+
+    await setDoc(doc(db, "users", uid), payload);
   } catch (error) {
     handleFirestoreError(error, OperationType.WRITE, path);
   }

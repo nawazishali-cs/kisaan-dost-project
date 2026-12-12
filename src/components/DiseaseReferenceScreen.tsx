@@ -426,14 +426,17 @@ export function DiseaseReferenceScreen({
       {tab === "browse" && (
         <>
           {loading ? (
-            <div className="kd-card rounded-3xl p-10 text-center space-y-3">
-              <Loader2
-                className="w-8 h-8 text-[#1B5E3A] animate-spin mx-auto"
-                aria-hidden="true"
-              />
-              <p className="text-base font-bold text-[#2E4035]">
-                {t.diseaseRef.loadingList}
-              </p>
+            <div className="space-y-3 animate-pulse" aria-busy="true" aria-label={t.diseaseRef.loadingList}>
+              {[0, 1, 2].map((idx) => (
+                <div key={idx} className="kd-card rounded-3xl p-5 space-y-2.5">
+                  <div className="flex justify-between">
+                    <div className="h-5 w-48 rounded bg-[#E3EAE0]" />
+                    <div className="h-4 w-20 rounded bg-[#E3EAE0]" />
+                  </div>
+                  <div className="h-3.5 w-full rounded bg-[#EDF2EA]" />
+                  <div className="h-3.5 w-4/5 rounded bg-[#EDF2EA]" />
+                </div>
+              ))}
             </div>
           ) : !isOnline && entries.length === 0 ? (
             <div className="kd-card rounded-3xl p-8 text-center space-y-3">

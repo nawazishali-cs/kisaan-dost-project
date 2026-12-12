@@ -1,4 +1,4 @@
-import type { Language } from "../types/kisan";
+import type { VoiceDialect } from "../types/kisan";
 
 let currentAudio: HTMLAudioElement | null = null;
 let currentAbortController: AbortController | null = null;
@@ -23,7 +23,7 @@ export function stopSpeaking(): void {
 
 function fallbackBrowserSpeak(
   text: string,
-  language: Language,
+  language: VoiceDialect,
   onEnd: () => void
 ): boolean {
   if (typeof window === "undefined" || !("speechSynthesis" in window)) {
@@ -32,7 +32,12 @@ function fallbackBrowserSpeak(
   try {
     window.speechSynthesis.cancel();
     const utterance = new SpeechSynthesisUtterance(text);
-    utterance.lang = language === "ur" ? "ur-PK" : language === "ps" ? "ps-AF" : "en-US";
+    utterance.lang =
+      language === "ur" || language === "pa"
+        ? "ur-PK"
+        : language === "ps"
+          ? "ps-AF"
+          : "en-US";
     utterance.rate = 0.92;
     utterance.onend = onEnd;
     utterance.onerror = onEnd;
@@ -45,7 +50,7 @@ function fallbackBrowserSpeak(
 
 export async function speakText(
   text: string,
-  language: Language,
+  language: VoiceDialect,
   callbacks: {
     onLoading?: () => void;
     onPlay?: () => void;
@@ -68,10 +73,15 @@ export async function speakText(
     const controller = new AbortController();
     currentAbortController = controller;
     try {
+      const apiLang = language === "pa" ? "ur" : language;
       const res = await fetch("/api/crop-doctor/tts", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ text: cleanText, language }),
+        body: JSON.stringify({
+          text: cleanText,
+          language: apiLang,
+          voiceDialect: language,
+        }),
         signal: controller.signal,
       });
       if (token !== playbackToken) {

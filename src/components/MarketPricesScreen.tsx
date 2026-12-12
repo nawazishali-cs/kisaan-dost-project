@@ -957,8 +957,20 @@ export function MarketPricesScreen({
       </section>
 
       {loading && rates.length === 0 && (
-        <div className="kd-card rounded-3xl p-8 text-center text-base font-bold text-[#425449]">
-          {t.market.loadingRates}
+        <div className="space-y-4 animate-pulse" aria-busy="true" aria-label={t.market.loadingRates}>
+          <div className="kd-card rounded-3xl p-5 space-y-3">
+            <div className="h-5 w-40 rounded bg-[#E3EAE0]" />
+            <div className="h-32 w-full rounded-2xl bg-[#EDF2EA]" />
+          </div>
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+            {[0, 1].map((idx) => (
+              <div key={idx} className="kd-card rounded-3xl p-4 space-y-2.5">
+                <div className="h-4 w-28 rounded bg-[#E3EAE0]" />
+                <div className="h-6 w-40 rounded bg-[#EDF2EA]" />
+                <div className="h-3.5 w-32 rounded bg-[#EDF2EA]" />
+              </div>
+            ))}
+          </div>
         </div>
       )}
 

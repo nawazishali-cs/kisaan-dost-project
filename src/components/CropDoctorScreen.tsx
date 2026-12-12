@@ -40,6 +40,7 @@ import {
   type PreparedImage,
 } from "../utils/imageUtils";
 import { speakText, stopSpeaking } from "../utils/audioPlayer";
+import { saveAdviceEntry } from "../utils/offlineStore";
 
 interface CropDoctorScreenProps {
   profile: FarmerProfile;
@@ -424,6 +425,16 @@ export function CropDoctorScreen({
         createdAt: Date.now(),
       };
       setMessages([...nextHistory, botMsg]);
+
+      if (answerText) {
+        saveAdviceEntry({
+          source: "crop_doctor",
+          dialect: lang,
+          question: clean,
+          answer: answerText,
+          cropId: diagnosis?.canonicalCropId,
+        });
+      }
 
       if (autoSpeakReply && answerText) {
         void handleToggleSpeak(botMsg.id, answerText);

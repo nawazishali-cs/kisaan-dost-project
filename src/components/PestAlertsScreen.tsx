@@ -716,14 +716,20 @@ export function PestAlertsScreen({
       {activeTab === "map" && (
         <div className="space-y-5">
           {loading ? (
-            <div className="kd-card rounded-3xl p-10 text-center space-y-3">
-              <Loader2
-                className="w-8 h-8 text-[#1B5E3A] animate-spin mx-auto"
-                aria-hidden="true"
-              />
-              <p className="text-base font-bold text-[#2E4035]">
-                {t.pest.loadingReports}
-              </p>
+            <div className="space-y-4 animate-pulse" aria-busy="true" aria-label={t.pest.loadingReports}>
+              <div className="kd-card rounded-3xl h-64 bg-[#E6ECE4]" />
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+                {[0, 1].map((idx) => (
+                  <div key={idx} className="kd-card rounded-3xl p-4 flex gap-3">
+                    <div className="w-20 h-20 rounded-2xl bg-[#E3EAE0] shrink-0" />
+                    <div className="flex-1 space-y-2">
+                      <div className="h-4 w-28 rounded bg-[#E3EAE0]" />
+                      <div className="h-3.5 w-full rounded bg-[#EDF2EA]" />
+                      <div className="h-3.5 w-2/3 rounded bg-[#EDF2EA]" />
+                    </div>
+                  </div>
+                ))}
+              </div>
             </div>
           ) : !isOnline && reports.length === 0 ? (
             <div className="kd-card rounded-3xl p-8 text-center space-y-3">

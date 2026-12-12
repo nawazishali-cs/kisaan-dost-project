@@ -143,9 +143,11 @@ async function generateWithFallback(
 }
 
 type SupportedLanguage = "en" | "ur" | "ps";
+type VoiceDialect = "en" | "ur" | "pa" | "ps";
 
-function languageName(lang: SupportedLanguage): string {
+function languageName(lang: SupportedLanguage | VoiceDialect): string {
   if (lang === "ur") return "Urdu (اردو script)";
+  if (lang === "pa") return "Pakistani Punjabi in clear Shahmukhi script (پنجابی شاہ مکھی)";
   if (lang === "ps") return "Pashto (پښتو script)";
   return "Simple English";
 }
@@ -379,9 +381,10 @@ CRITICAL RULES:
         });
       }
 
-      const { text, language = "en" } = req.body as {
+      const { text, language = "en", voiceDialect } = req.body as {
         text?: string;
         language?: SupportedLanguage;
+        voiceDialect?: VoiceDialect;
       };
 
       if (!text || typeof text !== "string" || text.trim().length === 0) {
@@ -391,10 +394,12 @@ CRITICAL RULES:
         });
       }
 
+      const activeDialect: VoiceDialect = voiceDialect || language;
       const trimmed = text.slice(0, 1800);
-      const styleMap: Record<SupportedLanguage, string> = {
+      const styleMap: Record<VoiceDialect, string> = {
         en: "Warm, calm, slow, and very clear agricultural advisor speaking in simple English.",
         ur: "Warm, respectful, slow, and crystal-clear Pakistani Urdu voice speaking naturally to a farmer.",
+        pa: "Warm, friendly, slow, and natural Pakistani Punjabi agricultural advisor voice speaking clearly to a farmer.",
         ps: "Warm, respectful, slow, and crystal-clear Pashto voice speaking naturally to a farmer.",
       };
 
@@ -407,7 +412,7 @@ CRITICAL RULES:
               {
                 text: trimmed,
                 speechMetadata: {
-                  style: styleMap[language] || styleMap.en,
+                  style: styleMap[activeDialect] || styleMap.en,
                 },
               },
             ],
@@ -457,10 +462,11 @@ CRITICAL RULES:
         });
       }
 
-      const { audioBase64, mimeType = "audio/webm", language = "en" } = req.body as {
+      const { audioBase64, mimeType = "audio/webm", language = "en", voiceDialect } = req.body as {
         audioBase64?: string;
         mimeType?: string;
         language?: SupportedLanguage;
+        voiceDialect?: VoiceDialect;
       };
 
       if (!audioBase64 || typeof audioBase64 !== "string") {
@@ -471,7 +477,8 @@ CRITICAL RULES:
       }
 
       const safeMime = mimeType.split(";")[0] || "audio/webm";
-      const targetLang = languageName(language);
+      const activeDialect: VoiceDialect = voiceDialect || language;
+      const targetLang = languageName(activeDialect);
 
       const response = await clients.ai.models.generateContent({
         model: "gemini-3.5-transcribe",
@@ -484,7 +491,7 @@ CRITICAL RULES:
               },
             },
             {
-              text: `Transcribe this farmer's spoken question accurately in ${targetLang}. Return ONLY the transcribed text with no extra labels or commentary. If the audio is silent or unintelligible, return an empty string.`,
+              text: `Transcribe this farmer's spoken question accurately in ${targetLang}. Preserve natural farming words. Return ONLY the transcribed text with no extra labels or commentary. If the audio is silent or unintelligible, return an empty string.`,
             },
           ],
         },
@@ -515,6 +522,7 @@ CRITICAL RULES:
       const {
         question,
         language = "en",
+        voiceDialect,
         diagnosisContext,
         district = "",
         crops = [],
@@ -522,6 +530,7 @@ CRITICAL RULES:
       } = req.body as {
         question?: string;
         language?: SupportedLanguage;
+        voiceDialect?: VoiceDialect;
         diagnosisContext?: Record<string, unknown>;
         district?: string;
         crops?: string[];
@@ -535,7 +544,8 @@ CRITICAL RULES:
         });
       }
 
-      const targetLang = languageName(language);
+      const activeDialect: VoiceDialect = voiceDialect || language;
+      const targetLang = languageName(activeDialect);
       const cropHint = Array.isArray(crops) && crops.length > 0 ? crops.join(", ") : "not specified";
       const contextText = diagnosisContext ? JSON.stringify(diagnosisContext) : "No active leaf scan.";
       const recentHistory = Array.isArray(history)
@@ -545,7 +555,7 @@ CRITICAL RULES:
             .join("\n")
         : "";
 
-      const systemInstruction = `You are Kisan Dost Crop Doctor helping a small farmer in Pakistan.
+      const systemInstruction = `You are Kisan Dost, a trusted agricultural advisor helping small farmers in Pakistan.
 Always answer strictly in ${targetLang} using short, plain, friendly sentences easy to understand when read aloud (max 3–4 short sentences).
 Farmer district: "${district || "Pakistan"}". Main crops: "${cropHint}".
 Current leaf diagnosis context: ${contextText}.
@@ -572,6 +582,88 @@ STRICT SAFETY RULES:
       return res.status(classified.status).json({
         code: classified.code,
         message: classified.message,
+      });
+    }
+  });
+
+  app.get("/api/weather/summary", async (req, res) => {
+    try {
+      const lat = Number(req.query.lat);
+      const lon = Number(req.query.lon);
+      const districtId = String(req.query.districtId || "multan").slice(0, 60);
+      const districtName = String(req.query.districtName || "Multan").slice(0, 60);
+
+      if (
+        !Number.isFinite(lat) ||
+        !Number.isFinite(lon) ||
+        lat < -90 ||
+        lat > 90 ||
+        lon < -180 ||
+        lon > 180
+      ) {
+        return res.status(400).json({
+          code: "INVALID_COORDS",
+          message: "Valid coordinates are required.",
+        });
+      }
+
+      const url = new URL("https://api.open-meteo.com/v1/forecast");
+      url.searchParams.set("latitude", String(lat));
+      url.searchParams.set("longitude", String(lon));
+      url.searchParams.set(
+        "current",
+        "temperature_2m,relative_humidity_2m,weather_code,wind_speed_10m"
+      );
+      url.searchParams.set("daily", "precipitation_probability_max");
+      url.searchParams.set("timezone", "Asia/Karachi");
+      url.searchParams.set("forecast_days", "1");
+
+      const omRes = await fetch(url.toString(), {
+        headers: { "User-Agent": "KisanDost/1.0" },
+      });
+
+      if (!omRes.ok) {
+        return res.status(502).json({
+          code: "WEATHER_UPSTREAM_ERROR",
+          message: "Weather service is temporarily unavailable.",
+        });
+      }
+
+      const omData = (await omRes.json()) as {
+        current?: {
+          temperature_2m?: number;
+          relative_humidity_2m?: number;
+          weather_code?: number;
+          wind_speed_10m?: number;
+        };
+        daily?: {
+          precipitation_probability_max?: number[];
+        };
+      };
+
+      const cur = omData.current;
+      if (!cur) {
+        return res.status(502).json({
+          code: "WEATHER_EMPTY",
+          message: "Current weather unavailable.",
+        });
+      }
+
+      return res.json({
+        districtId,
+        districtName,
+        temperatureC: Math.round(Number(cur.temperature_2m ?? 25)),
+        weatherCode: Number(cur.weather_code ?? 0),
+        rainProb: Math.round(Number(omData.daily?.precipitation_probability_max?.[0] ?? 0)),
+        humidityPct: Math.round(Number(cur.relative_humidity_2m ?? 45)),
+        windSpeedKmh: Math.round(Number(cur.wind_speed_10m ?? 8)),
+        fetchedAt: Date.now(),
+      });
+    } catch (err) {
+      console.error("Weather summary error:", err);
+      return res.status(500).json({
+        code: "WEATHER_ERROR",
+        message: "Unable to check weather right now.",
       });
     }
   });

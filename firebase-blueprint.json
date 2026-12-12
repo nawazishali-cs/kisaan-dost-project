@@ -33,6 +33,14 @@
         "onboardingDone": {
           "type": "boolean"
         },
+        "cultivatedAreaAcres": {
+          "type": "number"
+        },
+        "primarySowingDate": {
+          "type": "string",
+          "maxLength": 10,
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+        },
         "updatedAt": {
           "type": "string",
           "format": "date-time"

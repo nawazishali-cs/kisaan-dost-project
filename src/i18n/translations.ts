@@ -35,6 +35,48 @@ export interface TranslationBundle {
     primaryTitle: string;
     primarySubtitle: string;
     openDoctorBtn: string;
+    openVoiceBtn: string;
+    weatherAtGlanceTitle: string;
+    humidityLabel: string;
+    windLabel: string;
+    rainProbLabel: string;
+    weatherOfflineLabel: string;
+    weatherErrorLabel: string;
+    weatherCodes: {
+      clear: string;
+      cloudy: string;
+      fog: string;
+      rain: string;
+      storm: string;
+    };
+    farmOverviewTitle: string;
+    cultivatedAreaLabel: string;
+    acresUnit: string;
+    areaNotSet: string;
+    activeCropsLabel: string;
+    growthStageLabel: string;
+    nextIrrigationLabel: string;
+    irrigateToday: string;
+    checkWaterPlan: string;
+    todayTasksTitle: string;
+    tasksCountSuffix: string;
+    pendingBadge: string;
+    doneBadge: string;
+    taskTemplates: {
+      irrigationTitle: string;
+      irrigationDesc: string;
+      inspectTitle: string;
+      inspectDesc: string;
+      scheduleTitle: string;
+      scheduleDesc: string;
+    };
+    extraToolsHeading: string;
+    extraTools: {
+      voice_assistant: { title: string; subtitle: string; badge: string };
+      crop_calendar: { title: string; subtitle: string; badge: string };
+      fertilizer_calculator: { title: string; subtitle: string; badge: string };
+      offline_library: { title: string; subtitle: string; badge: string };
+    };
     toolsHeading: string;
     cards: {
       crop_doctor: { title: string; subtitle: string; status: string };
@@ -284,6 +326,9 @@ export interface TranslationBundle {
     languageSection: string;
     districtSection: string;
     cropsSection: string;
+    areaSection: string;
+    areaPlaceholder: string;
+    sowingDateSection: string;
     saveButton: string;
     savedMessage: string;
     clearHistoryTitle: string;
@@ -292,6 +337,106 @@ export interface TranslationBundle {
     diseaseRefTitle: string;
     diseaseRefSubtitle: string;
     diseaseRefButton: string;
+  };
+  voiceAssistant: {
+    title: string;
+    subtitle: string;
+    dialectLabel: string;
+    dialects: {
+      ur: string;
+      pa: string;
+      ps: string;
+      en: string;
+    };
+    tapToSpeak: string;
+    listeningNow: string;
+    processingVoice: string;
+    thinkingAnswer: string;
+    typeHint: string;
+    inputPlaceholder: string;
+    askBtn: string;
+    listenAnswer: string;
+    stopAudio: string;
+    loadingAudio: string;
+    quickPrompts: string[];
+    savedOfflineBanner: string;
+    offlineError: string;
+    genericError: string;
+    micDeniedError: string;
+    historyTitle: string;
+    emptyHistory: string;
+  };
+  cropCalendar: {
+    title: string;
+    subtitle: string;
+    cropLabel: string;
+    districtLabel: string;
+    sowingDateLabel: string;
+    seasonLabel: string;
+    recommendedSowLabel: string;
+    durationLabel: string;
+    daysUnit: string;
+    currentStageTag: string;
+    stageTitles: {
+      sow: string;
+      fertilize: string;
+      irrigate: string;
+      pest_monitor: string;
+      harvest: string;
+    };
+    openWaterBtn: string;
+    openFertBtn: string;
+    offlineNote: string;
+  };
+  fertilizer: {
+    title: string;
+    subtitle: string;
+    disclaimer: string;
+    cropLabel: string;
+    areaLabel: string;
+    unitLabel: string;
+    acreUnit: string;
+    kanalUnit: string;
+    soilTestTitle: string;
+    soilLevels: {
+      unknown: string;
+      low: string;
+      medium: string;
+      high: string;
+    };
+    nitrogenLabel: string;
+    phosphorusLabel: string;
+    potashLabel: string;
+    calculateBtn: string;
+    resultsTitle: string;
+    bagsTitle: string;
+    bagsUnit: string;
+    kgUnit: string;
+    dapLabel: string;
+    ureaLabel: string;
+    sopLabel: string;
+    nutrientTotalsTitle: string;
+    splitsTitle: string;
+    saveRecordBtn: string;
+    savedToast: string;
+    listenSummaryBtn: string;
+    stopAudioBtn: string;
+  };
+  offlineLibrary: {
+    title: string;
+    subtitle: string;
+    tabGuides: string;
+    tabAdvice: string;
+    tabRecords: string;
+    offlineReadyNote: string;
+    emptyAdvice: string;
+    emptyRecords: string;
+    savedScansLabel: string;
+    savedFertPlansLabel: string;
+    savedWeatherLabel: string;
+    deleteBtn: string;
+    listenBtn: string;
+    stopBtn: string;
   };
   diseaseRef: {
     title: string;
@@ -393,9 +538,67 @@ export const TRANSLATIONS: Record<Language, TranslationBundle> = {
       farmContextEmpty: "Tap My Farm to set district & crops",
       editFarm: "Edit",
       primaryTitle: "Check a Sick Leaf Now",
-      primarySubtitle: "Take a close-up photo in daylight to check your crop and hear advice aloud.",
+      primarySubtitle: "Take a close-up photo in daylight or ask a question in Urdu or Punjabi.",
       openDoctorBtn: "Open Crop Doctor",
-      toolsHeading: "Farm Tools",
+      openVoiceBtn: "Ask by Voice (Urdu / Punjabi)",
+      weatherAtGlanceTitle: "Weather at a Glance",
+      humidityLabel: "Humidity",
+      windLabel: "Wind",
+      rainProbLabel: "Rain Chance",
+      weatherOfflineLabel: "Saved offline weather",
+      weatherErrorLabel: "Weather is temporarily unavailable. Check again shortly.",
+      weatherCodes: {
+        clear: "Clear Sky",
+        cloudy: "Partly Cloudy",
+        fog: "Hazy / Fog",
+        rain: "Rain Expected",
+        storm: "Stormy",
+      },
+      farmOverviewTitle: "My Farm Overview",
+      cultivatedAreaLabel: "Total Cultivated Area",
+      acresUnit: "Acres",
+      areaNotSet: "Set area in My Farm",
+      activeCropsLabel: "Active Crops",
+      growthStageLabel: "Growth Stage",
+      nextIrrigationLabel: "Next Irrigation",
+      irrigateToday: "Watering Needed",
+      checkWaterPlan: "Open Water Planner",
+      todayTasksTitle: "Today's Farm Tasks",
+      tasksCountSuffix: "tasks",
+      pendingBadge: "Pending",
+      doneBadge: "Done",
+      taskTemplates: {
+        irrigationTitle: "Check {crop} irrigation",
+        irrigationDesc: "Your {crop} field may need watering.",
+        inspectTitle: "Inspect {crop} leaves",
+        inspectDesc: "Check for possible pest symptoms.",
+        scheduleTitle: "Review farm schedule",
+        scheduleDesc: "Check upcoming farming activities.",
+      },
+      extraToolsHeading: "Voice, Planning & Offline Library",
+      extraTools: {
+        voice_assistant: {
+          title: "Voice Assistant",
+          subtitle: "Speak in Urdu or Punjabi & listen",
+          badge: "Urdu / Punjabi",
+        },
+        crop_calendar: {
+          title: "Crop Calendar",
+          subtitle: "Sow, fertilize, irrigate & harvest",
+          badge: "Offline Ready",
+        },
+        fertilizer_calculator: {
+          title: "Fertilizer Calculator",
+          subtitle: "DAP, Urea & SOP bags per field",
+          badge: "Soil & Area",
+        },
+        offline_library: {
+          title: "Offline Library",
+          subtitle: "Saved guides, advice & farm records",
+          badge: "Works Offline",
+        },
+      },
+      toolsHeading: "Core Field Tools",
       cards: {
         crop_doctor: {
           title: "Crop Doctor",
@@ -668,6 +871,9 @@ export const TRANSLATIONS: Record<Language, TranslationBundle> = {
       languageSection: "Language",
       districtSection: "District",
       cropsSection: "Main Crops",
+      areaSection: "Total Cultivated Area (Acres)",
+      areaPlaceholder: "e.g. 5",
+      sowingDateSection: "Primary Crop Sowing Date",
       saveButton: "Save Changes",
       savedMessage: "Farm details saved.",
       clearHistoryTitle: "Saved Leaf Checks",
@@ -676,6 +882,110 @@ export const TRANSLATIONS: Record<Language, TranslationBundle> = {
       diseaseRefTitle: "Crop Disease Reference",
       diseaseRefSubtitle: "Browse or manage common diseases for wheat, maize, rice, tomato, and potato.",
       diseaseRefButton: "Open Disease Reference",
+    },
+    voiceAssistant: {
+      title: "Voice Farming Assistant",
+      subtitle: "Ask any farming question by speaking in Urdu or Punjabi and hear simple advice aloud.",
+      dialectLabel: "Speaking Language",
+      dialects: {
+        ur: "Urdu (اردو)",
+        pa: "Punjabi (پنجابی)",
+        ps: "Pashto (پښتو)",
+        en: "English",
+      },
+      tapToSpeak: "Tap to Speak Question",
+      listeningNow: "Listening... Tap when done",
+      processingVoice: "Understanding your voice...",
+      thinkingAnswer: "Preparing simple answer...",
+      typeHint: "Or type your question below",
+      inputPlaceholder: "Ask about wheat rust, irrigation, fertilizer, or pests...",
+      askBtn: "Ask",
+      listenAnswer: "Listen Aloud",
+      stopAudio: "Stop Audio",
+      loadingAudio: "Preparing voice...",
+      quickPrompts: [
+        "گندم میں پیلی کنگی کی کیا علامات ہیں؟",
+        "کپاس نوں پہلا پانی کدوں لگانا چاہیدا اے؟",
+        "ٹماٹر کے پتے مڑ رہے ہیں، کیا کروں؟",
+      ],
+      savedOfflineBanner: "Answers are automatically saved on your phone so you can read them offline anytime.",
+      offlineError: "You are offline. Connect to ask a new question, or check your saved advice below.",
+      genericError: "Could not get an answer right now. Please try again in a moment.",
+      micDeniedError: "Microphone access was blocked. Please allow microphone permission or type below.",
+      historyTitle: "Saved Voice Advice",
+      emptyHistory: "Ask your first farming question by speaking above. Every answer stays saved offline.",
+    },
+    cropCalendar: {
+      title: "Crop Calendar",
+      subtitle: "See when to sow, fertilize, irrigate, scout pests, and harvest for your region.",
+      cropLabel: "Select Crop",
+      districtLabel: "District",
+      sowingDateLabel: "Sowing Date",
+      seasonLabel: "Season",
+      recommendedSowLabel: "Recommended Sowing Window",
+      durationLabel: "Cycle Length",
+      daysUnit: "days",
+      currentStageTag: "Active Now",
+      stageTitles: {
+        sow: "Sow",
+        fertilize: "Fertilize",
+        irrigate: "Irrigate",
+        pest_monitor: "Monitor Pests",
+        harvest: "Harvest",
+      },
+      openWaterBtn: "7-Day Water Plan",
+      openFertBtn: "Calculate Fertilizer",
+      offlineNote: "Works offline — dates adjust automatically to your district climate and sowing date.",
+    },
+    fertilizer: {
+      title: "Fertilizer Calculator",
+      subtitle: "Calculate DAP, Urea, and SOP bags using field area, crop, and soil-test levels.",
+      disclaimer: "Estimate based on PARC / Pakistan Agriculture Extension guidelines. Confirm soil test & timing with your local Zarai Markaz.",
+      cropLabel: "Crop",
+      areaLabel: "Field Area",
+      unitLabel: "Unit",
+      acreUnit: "Acres",
+      kanalUnit: "Kanals (8 = 1 Acre)",
+      soilTestTitle: "Soil Test Levels (Optional)",
+      soilLevels: {
+        unknown: "Standard (No Soil Test)",
+        low: "Low",
+        medium: "Medium",
+        high: "High",
+      },
+      nitrogenLabel: "Nitrogen (N)",
+      phosphorusLabel: "Phosphorus (P)",
+      potashLabel: "Potash (K)",
+      calculateBtn: "Calculate Fertilizer",
+      resultsTitle: "Recommended Quantities",
+      bagsTitle: "50 kg Fertilizer Bags Needed",
+      bagsUnit: "bags",
+      kgUnit: "kg",
+      dapLabel: "DAP (18% N · 46% P)",
+      ureaLabel: "Urea (46% N)",
+      sopLabel: "SOP Potash (50% K)",
+      nutrientTotalsTitle: "Total Nutrients Needed",
+      splitsTitle: "When to Apply (Split Schedule)",
+      saveRecordBtn: "Save to Offline Farm Records",
+      savedToast: "Fertilizer plan saved to your Offline Library.",
+      listenSummaryBtn: "Listen Aloud",
+      stopAudioBtn: "Stop Audio",
+    },
+    offlineLibrary: {
+      title: "Offline Library & Farm Records",
+      subtitle: "Important farming guides, saved advice, leaf checks, and fertilizer records stored on this phone.",
+      tabGuides: "Farming Guides",
+      tabAdvice: "Saved Advice",
+      tabRecords: "Farm Records",
+      offlineReadyNote: "Saved on this device — readable anytime even without mobile internet.",
+      emptyAdvice: "No voice or Crop Doctor advice saved yet. Ask a question to save it here.",
+      emptyRecords: "No saved fertilizer or weather records yet.",
+      savedScansLabel: "Saved Leaf Checks",
+      savedFertPlansLabel: "Saved Fertilizer Calculations",
+      savedWeatherLabel: "Last Cached District Weather",
+      deleteBtn: "Remove",
+      listenBtn: "Listen",
+      stopBtn: "Stop",
     },
     diseaseRef: {
       title: "Disease Reference",
@@ -784,9 +1094,67 @@ export const TRANSLATIONS: Record<Language, TranslationBundle> = {
       farmContextEmpty: "ضلع اور فصلیں سیٹ کرنے کے لیے میرا کھیت دبائیں",
       editFarm: "تبدیل کریں",
       primaryTitle: "بیمار پتے کی جانچ کریں",
-      primarySubtitle: "دن کی روشنی میں پتے کی قریب سے تصویر لیں اور آسان مشورہ سنیں۔",
+      primarySubtitle: "دن کی روشنی میں پتے کی تصویر لیں یا اردو اور پنجابی میں بول کر سوال پوچھیں۔",
       openDoctorBtn: "فصل ڈاکٹر کھولیں",
-      toolsHeading: "زرعی سہولیات",
+      openVoiceBtn: "بول کر سوال پوچھیں (اردو / پنجابی)",
+      weatherAtGlanceTitle: "آج کا موسم",
+      humidityLabel: "نمی",
+      windLabel: "ہوا کی رفتار",
+      rainProbLabel: "بارش کا امکان",
+      weatherOfflineLabel: "آف لائن محفوظ موسم",
+      weatherErrorLabel: "اس وقت موسم کی معلومات دستیاب نہیں، تھوڑی دیر بعد کوشش کریں۔",
+      weatherCodes: {
+        clear: "صاف آسمان",
+        cloudy: "جزوی ابر آلود",
+        fog: "دھند / گرد",
+        rain: "بارش کا امکان",
+        storm: "آندھی / طوفان",
+      },
+      farmOverviewTitle: "میرے کھیت کا خلاصہ",
+      cultivatedAreaLabel: "کل کاشتہ رقبہ",
+      acresUnit: "ایکڑ",
+      areaNotSet: "میرا کھیت میں رقبہ لکھیں",
+      activeCropsLabel: "موجودہ فصلیں",
+      growthStageLabel: "فصل کا مرحلہ",
+      nextIrrigationLabel: "اگلا پانی",
+      irrigateToday: "پانی کی ضرورت",
+      checkWaterPlan: "پانی کا منصوبہ دیکھیں",
+      todayTasksTitle: "آج کے زرعی کام",
+      tasksCountSuffix: "کام",
+      pendingBadge: "باقی ہے",
+      doneBadge: "مکمل",
+      taskTemplates: {
+        irrigationTitle: "{crop} کی آبپاشی چیک کریں",
+        irrigationDesc: "آپ کے {crop} کے کھیت کو پانی کی ضرورت ہو سکتی ہے۔",
+        inspectTitle: "{crop} کے پتوں کا معائنہ کریں",
+        inspectDesc: "کیڑوں یا بیماری کی ابتدائی علامات دیکھیں۔",
+        scheduleTitle: "کھیت کا شیڈول دیکھیں",
+        scheduleDesc: "آنے والے زرعی کام اور تاریخیں چیک کریں۔",
+      },
+      extraToolsHeading: "آواز، کیلنڈر اور آف لائن ریکارڈ",
+      extraTools: {
+        voice_assistant: {
+          title: "وائس اسسٹنٹ",
+          subtitle: "اردو یا پنجابی میں بول کر سوال پوچھیں",
+          badge: "اردو / پنجابی",
+        },
+        crop_calendar: {
+          title: "فصل کیلنڈر",
+          subtitle: "بوائی، کھاد، پانی اور کٹائی کا وقت",
+          badge: "آف لائن دستیاب",
+        },
+        fertilizer_calculator: {
+          title: "کھاد کیلکولیٹر",
+          subtitle: "رقبے اور مٹی کے مطابق ڈی اے پی و یوریا",
+          badge: "بوریوں کا حساب",
+        },
+        offline_library: {
+          title: "آف لائن لائبریری",
+          subtitle: "محفوظ مشورے، رہنمائی اور کھیت کا ریکارڈ",
+          badge: "بغیر انٹرنیٹ",
+        },
+      },
+      toolsHeading: "بنیادی زرعی سہولیات",
       cards: {
         crop_doctor: {
           title: "فصل ڈاکٹر",
@@ -1059,6 +1427,9 @@ export const TRANSLATIONS: Record<Language, TranslationBundle> = {
       languageSection: "زبان",
       districtSection: "ضلع",
       cropsSection: "بنیادی فصلیں",
+      areaSection: "کل کاشتہ رقبہ (ایکڑ)",
+      areaPlaceholder: "مثلاً 5",
+      sowingDateSection: "بنیادی فصل کی بوائی کی تاریخ",
       saveButton: "محفوظ کریں",
       savedMessage: "کھیت کی معلومات محفوظ ہو گئیں۔",
       clearHistoryTitle: "محفوظ پتے",
@@ -1067,6 +1438,110 @@ export const TRANSLATIONS: Record<Language, TranslationBundle> = {
       diseaseRefTitle: "بیماریوں کی مستند فہرست",
       diseaseRefSubtitle: "گندم، مکئی، چاول، ٹماٹر اور آلو کی عام بیماریاں دیکھیں یا اپ ڈیٹ کریں۔",
       diseaseRefButton: "بیماریوں کی فہرست کھولیں",
+    },
+    voiceAssistant: {
+      title: "بول کر زرعی مشورہ لیں",
+      subtitle: "اردو یا پنجابی میں بول کر فصلوں کے بارے میں سوال پوچھیں اور آواز میں جواب سنیں۔",
+      dialectLabel: "بات چیت کی زبان",
+      dialects: {
+        ur: "اردو",
+        pa: "پنجابی",
+        ps: "پشتو",
+        en: "English",
+      },
+      tapToSpeak: "بولنے کے لیے دبائیں",
+      listeningNow: "سن رہے ہیں... مکمل ہونے پر دبائیں",
+      processingVoice: "آپ کی آواز سمجھی جا رہی ہے...",
+      thinkingAnswer: "آسان مشورہ تیار ہو رہا ہے...",
+      typeHint: "یا نیچے سوال لکھیں",
+      inputPlaceholder: "گندم کی کنگی، پانی، کھاد یا کیڑوں کے بارے میں پوچھیں...",
+      askBtn: "پوچھیں",
+      listenAnswer: "آواز میں سنیں",
+      stopAudio: "آواز بند کریں",
+      loadingAudio: "آواز تیار ہو رہی ہے...",
+      quickPrompts: [
+        "گندم میں پیلی کنگی کی کیا علامات ہیں؟",
+        "کپاس نوں پہلا پانی کدوں لگانا چاہیدا اے؟",
+        "ٹماٹر کے پتے مڑ رہے ہیں، کیا کروں؟",
+      ],
+      savedOfflineBanner: "ہر جواب آپ کے فون میں محفوظ ہو جاتا ہے تاکہ انٹرنیٹ کے بغیر بھی پڑھا جا سکے۔",
+      offlineError: "انٹرنیٹ بند ہے۔ نیا سوال پوچھنے کے لیے انٹرنیٹ چلائیں یا نیچے محفوظ مشورے دیکھیں۔",
+      genericError: "اس وقت جواب نہیں مل سکا، براہ کرم تھوڑی دیر بعد دوبارہ کوشش کریں۔",
+      micDeniedError: "مائیکروفون کی اجازت بند ہے۔ براہ کرم اجازت دیں یا نیچے لکھ کر پوچھیں۔",
+      historyTitle: "محفوظ شدہ آواز کے مشورے",
+      emptyHistory: "اوپر مائیک بٹن دبا کر اپنا پہلا سوال پوچھیں۔ ہر مشورہ آف لائن محفوظ رہے گا۔",
+    },
+    cropCalendar: {
+      title: "فصل کیلنڈر",
+      subtitle: "اپنی فصل اور علاقے کے مطابق بوائی، کھاد، پانی، معائنہ اور کٹائی کے اوقات دیکھیں۔",
+      cropLabel: "فصل منتخب کریں",
+      districtLabel: "ضلع",
+      sowingDateLabel: "بوائی کی تاریخ",
+      seasonLabel: "موسم",
+      recommendedSowLabel: "بوائی کا موزوں وقت",
+      durationLabel: "کل مدت",
+      daysUnit: "دن",
+      currentStageTag: "موجودہ مرحلہ",
+      stageTitles: {
+        sow: "بوائی",
+        fertilize: "کھاد",
+        irrigate: "آبپاشی",
+        pest_monitor: "کیڑوں کا معائنہ",
+        harvest: "کٹائی",
+      },
+      openWaterBtn: "7 دن کا پانی منصوبہ",
+      openFertBtn: "کھاد کا حساب کریں",
+      offlineNote: "آف لائن دستیاب — تاریخیں آپ کے ضلع اور بوائی کے مطابق خودکار سیٹ ہوتی ہیں۔",
+    },
+    fertilizer: {
+      title: "کھاد کیلکولیٹر",
+      subtitle: "رقبے، فصل اور مٹی کے ٹیسٹ کے مطابق ڈی اے پی، یوریا اور پوٹاش کی مقدار نکالیں۔",
+      disclaimer: "یہ اندازہ پی اے آر سی / محکمہ زراعت کی سفارشات پر مبنی ہے۔ مٹی کا ٹیسٹ اور حتمی مقدار مقامی زرعی مرکز سے تصدیق کریں۔",
+      cropLabel: "فصل",
+      areaLabel: "کھیت کا رقبہ",
+      unitLabel: "اکائی",
+      acreUnit: "ایکڑ",
+      kanalUnit: "کنال (8 کنال = 1 ایکڑ)",
+      soilTestTitle: "مٹی کے ٹیسٹ کی سطح (اختیاری)",
+      soilLevels: {
+        unknown: "عام سفارش (بغیر ٹیسٹ)",
+        low: "کم",
+        medium: "درمیانی",
+        high: "زیادہ",
+      },
+      nitrogenLabel: "نائٹروجن (N)",
+      phosphorusLabel: "فاسفورس (P)",
+      potashLabel: "پوٹاش (K)",
+      calculateBtn: "کھاد کا حساب کریں",
+      resultsTitle: "تجویز کردہ کھاد کی مقدار",
+      bagsTitle: "50 کلو کی بوریاں",
+      bagsUnit: "بوریاں",
+      kgUnit: "کلو",
+      dapLabel: "ڈی اے پی (DAP 18-46)",
+      ureaLabel: "یوریا (Urea 46% N)",
+      sopLabel: "ایس او پی پوٹاش (SOP 50% K)",
+      nutrientTotalsTitle: "کل غذائی اجزاء",
+      splitsTitle: "کھاد ڈالنے کے اوقات (قسطیں)",
+      saveRecordBtn: "آف لائن کھیت ریکارڈ میں محفوظ کریں",
+      savedToast: "کھاد کا حساب آپ کی آف لائن لائبریری میں محفوظ ہو گیا۔",
+      listenSummaryBtn: "آواز میں سنیں",
+      stopAudioBtn: "آواز بند کریں",
+    },
+    offlineLibrary: {
+      title: "آف لائن لائبریری اور ریکارڈ",
+      subtitle: "اہم زرعی رہنمائی، محفوظ مشورے، پتوں کی جانچ اور کھاد کا ریکارڈ اس فون میں محفوظ ہے۔",
+      tabGuides: "زرعی رہنمائی",
+      tabAdvice: "محفوظ مشورے",
+      tabRecords: "کھیت کا ریکارڈ",
+      offlineReadyNote: "فون میں محفوظ — انٹرنیٹ نہ ہونے پر بھی ہر وقت پڑھ سکتے ہیں۔",
+      emptyAdvice: "ابھی کوئی مشورہ محفوظ نہیں ہے۔ وائس اسسٹنٹ یا فصل ڈاکٹر سے سوال پوچھیں۔",
+      emptyRecords: "ابھی کھاد یا موسم کا کوئی ریکارڈ محفوظ نہیں ہے۔",
+      savedScansLabel: "محفوظ پتوں کی جانچ",
+      savedFertPlansLabel: "محفوظ کھاد کا حساب",
+      savedWeatherLabel: "آخری محفوظ موسم",
+      deleteBtn: "حذف کریں",
+      listenBtn: "سنیں",
+      stopBtn: "بند کریں",
     },
     diseaseRef: {
       title: "بیماریوں کی فہرست",
@@ -1175,9 +1650,67 @@ export const TRANSLATIONS: Record<Language, TranslationBundle> = {
       farmContextEmpty: "د ضلع او فصلونو لپاره زما پټی کېکاږئ",
       editFarm: "بدلون",
       primaryTitle: "ناروغه پاڼه همدا اوس وګورئ",
-      primarySubtitle: "په رڼا ورځ کې د پاڼې نږدې انځور واخلئ او مشوره واورئ.",
+      primarySubtitle: "په رڼا ورځ د پاڼې انځور واخلئ یا په اردو او پنجابی کې په غږ پوښتنه وکړئ.",
       openDoctorBtn: "د فصل ډاکټر پرانیزئ",
-      toolsHeading: "د کرنې وسایل",
+      openVoiceBtn: "په غږ پوښتنه وکړئ (اردو / پنجابی)",
+      weatherAtGlanceTitle: "نننۍ هوا",
+      humidityLabel: "لمدبل",
+      windLabel: "باد سرعت",
+      rainProbLabel: "باران امکان",
+      weatherOfflineLabel: "آفلاین خوندي هوا",
+      weatherErrorLabel: "دا مهال د هوا معلومات نشته، وروسته بیا هڅه وکړئ.",
+      weatherCodes: {
+        clear: "روښانه آسمان",
+        cloudy: "نيمه وريځ",
+        fog: "دوړه / غبار",
+        rain: "باران تمه",
+        storm: "توپان / تېز باد",
+      },
+      farmOverviewTitle: "زما د پټي لنډیز",
+      cultivatedAreaLabel: "ټوله کرل شوې ځمکه",
+      acresUnit: "ایکړه",
+      areaNotSet: "زما پټي کې اندازه ولیکئ",
+      activeCropsLabel: "اوسني فصلونه",
+      growthStageLabel: "د ودې پړاو",
+      nextIrrigationLabel: "راتلونکی اوبو خور",
+      irrigateToday: "اوبو ته اړتیا",
+      checkWaterPlan: "د اوبو پلان وګورئ",
+      todayTasksTitle: "د نن ورځې کرنیز کارونه",
+      tasksCountSuffix: "کارونه",
+      pendingBadge: "پاتې دی",
+      doneBadge: "بشپړ شو",
+      taskTemplates: {
+        irrigationTitle: "د {crop} اوبو خور وګورئ",
+        irrigationDesc: "ستاسو د {crop} پټی ممکن اوبو ته اړتیا ولري.",
+        inspectTitle: "د {crop} پاڼې معاینه کړئ",
+        inspectDesc: "د حشراتو یا ناروغۍ لومړنۍ نښې وګورئ.",
+        scheduleTitle: "د پټي مهالویش وګورئ",
+        scheduleDesc: "راتلونکي کرنیز کارونه او نېټې وګورئ.",
+      },
+      extraToolsHeading: "غږ، کیلنڈر او آفلاین ریکارډ",
+      extraTools: {
+        voice_assistant: {
+          title: "غږیز مرستندوی",
+          subtitle: "په اردو یا پنجابی کې خبرې وکړئ",
+          badge: "اردو / پنجابی",
+        },
+        crop_calendar: {
+          title: "د فصل کیلنڈر",
+          subtitle: "د کرلو، سرې، اوبو او لو وختونه",
+          badge: "آفلاین شته",
+        },
+        fertilizer_calculator: {
+          title: "د سرې حسابوونکی",
+          subtitle: "د پټي له مخې DAP او یوریا",
+          badge: "د بوریو حساب",
+        },
+        offline_library: {
+          title: "آفلاین کتابتون",
+          subtitle: "خوندي لارښوونې، مشورې او ریکارډ",
+          badge: "بې انټرنیټه",
+        },
+      },
+      toolsHeading: "اساسي کرنیز وسایل",
       cards: {
         crop_doctor: {
           title: "د فصل ډاکټر",
@@ -1450,6 +1983,9 @@ export const TRANSLATIONS: Record<Language, TranslationBundle> = {
       languageSection: "ژبه",
       districtSection: "ضلع",
       cropsSection: "مهم فصلونه",
+      areaSection: "ټوله کرل شوې ځمکه (ایکړه)",
+      areaPlaceholder: "لکه 5",
+      sowingDateSection: "د مهم فصل د کرلو نېټه",
       saveButton: "خوندي کول",
       savedMessage: "د پټي معلومات خوندي شول.",
       clearHistoryTitle: "خوندي شوې پاڼې",
@@ -1458,6 +1994,110 @@ export const TRANSLATIONS: Record<Language, TranslationBundle> = {
       diseaseRefTitle: "د فصلونو د ناروغیو لېست",
       diseaseRefSubtitle: "د غنمو، جوارو، وریجو، ټماټرو او الوګانو عامې ناروغۍ وګورئ یا سمې کړئ.",
       diseaseRefButton: "د ناروغیو لېست پرانیزئ",
+    },
+    voiceAssistant: {
+      title: "غږیز کرنیز مرستندوی",
+      subtitle: "په اردو یا پنجابی کې په غږ پوښتنه وکړئ او ساده ځواب واورئ.",
+      dialectLabel: "د خبرو ژبه",
+      dialects: {
+        ur: "اردو",
+        pa: "پنجابی",
+        ps: "پښتو",
+        en: "English",
+      },
+      tapToSpeak: "د خبرو لپاره کېکاږئ",
+      listeningNow: "اوریدل کیږي... کله چې خلاص شوئ کېکاږئ",
+      processingVoice: "ستاسو غږ پېژندل کېږي...",
+      thinkingAnswer: "ساده مشوره چمتو کېږي...",
+      typeHint: "یا لاندې خپله پوښتنه ولیکئ",
+      inputPlaceholder: "د غنمو زنګ، اوبو، سرې یا حشراتو په اړه وپوښتئ...",
+      askBtn: "وپوښتئ",
+      listenAnswer: "په غږ واورئ",
+      stopAudio: "غږ بند کړئ",
+      loadingAudio: "غږ چمتو کېږي...",
+      quickPrompts: [
+        "په غنمو کې د ژېړ زنګ نښې څه دي؟",
+        "کپاس نوں پہلا پانی کدوں لگانا چاہیدا اے؟",
+        "د ټماټرو پاڼې تاوېږي، څه وکړم؟",
+      ],
+      savedOfflineBanner: "هره مشوره ستاسو په موبایل کې خوندي پاتې کېږي ترڅو بې انټرنیټه یې ولولئ.",
+      offlineError: "انټرنیټ نشته. د نوې پوښتنې لپاره انټرنیټ چالان کړئ یا لاندې خوندي مشورې وګورئ.",
+      genericError: "دا مهال ځواب ترلاسه نه شو. مهرباني وکړئ بیا هڅه وکړئ.",
+      micDeniedError: "مایکروفون ته اجازه نشته. اجازه ورکړئ یا لاندې ولیکئ.",
+      historyTitle: "خوندي شوې غږیزې مشورې",
+      emptyHistory: "پورته مایک کېکاږئ او خپله لومړۍ پوښتنه وکړئ. هر ځواب آفلاین خوندي کېږي.",
+    },
+    cropCalendar: {
+      title: "د فصل کیلنڈر",
+      subtitle: "د خپل فصل او سیمې له مخې د کرلو، سرې، اوبو، پلټنې او لو وختونه وګورئ.",
+      cropLabel: "فصل وټاکئ",
+      districtLabel: "ضلع",
+      sowingDateLabel: "د کرلو نېټه",
+      seasonLabel: "موسم",
+      recommendedSowLabel: "د کرلو غوره وخت",
+      durationLabel: "ټوله موده",
+      daysUnit: "ورځې",
+      currentStageTag: "اوسنی پړاو",
+      stageTitles: {
+        sow: "کرل",
+        fertilize: "سره ورکول",
+        irrigate: "اوبه ورکول",
+        pest_monitor: "حشرات کتل",
+        harvest: "لو او حاصل",
+      },
+      openWaterBtn: "د ۷ ورځو اوبو پلان",
+      openFertBtn: "د سرې حساب",
+      offlineNote: "آفلاین کار کوي — نېټې ستاسو د ضلع او کرلو نېټې له مخې برابرېږي.",
+    },
+    fertilizer: {
+      title: "د سرې حسابوونکی",
+      subtitle: "د پټي اندازې، فصل او د خاورې معاینې له مخې د DAP، یوریا او پوٹاش اندازه ومومئ.",
+      disclaimer: "دا اټکل د کرنیزو سپارښتنو پر بنسټ دی. مهرباني وکړئ له ځايي کرنیز مرکز سره یې تایید کړئ.",
+      cropLabel: "فصل",
+      areaLabel: "د پټي اندازه",
+      unitLabel: "واحد",
+      acreUnit: "ایکړه",
+      kanalUnit: "کنال (۸ = ۱ ایکړ)",
+      soilTestTitle: "د خاورې معاینې کچه (اختیاري)",
+      soilLevels: {
+        unknown: "معیاري (بې له ټېسټه)",
+        low: "لږه",
+        medium: "منځنۍ",
+        high: "لوړه",
+      },
+      nitrogenLabel: "نایټروجن (N)",
+      phosphorusLabel: "فاسفورس (P)",
+      potashLabel: "پوټاش (K)",
+      calculateBtn: "سره حساب کړئ",
+      resultsTitle: "وړاندیز شوې اندازه",
+      bagsTitle: "د ۵۰ کیلو ګرامو بوریو شمېر",
+      bagsUnit: "بورۍ",
+      kgUnit: "کیلو",
+      dapLabel: "DAP (۱۸٪ N · ۴۶٪ P)",
+      ureaLabel: "یوریا (۴۶٪ N)",
+      sopLabel: "SOP پوټاش (۵۰٪ K)",
+      nutrientTotalsTitle: "ټول اړین عناصر",
+      splitsTitle: "د سرې ورکولو وختونه",
+      saveRecordBtn: "آفلاین ریکارډ کې خوندي کړئ",
+      savedToast: "د سرې پلان ستاسو آفلاین کتابتون کې خوندي شو.",
+      listenSummaryBtn: "په غږ واورئ",
+      stopAudioBtn: "غږ بند کړئ",
+    },
+    offlineLibrary: {
+      title: "آفلاین کتابتون او ریکارډ",
+      subtitle: "مهمې کرنیزې لارښوونې، خوندي مشورې، د پاڼو کتنې او د سرې ریکارډ په دې موبایل کې خوندي دی.",
+      tabGuides: "کرنیز لارښود",
+      tabAdvice: "خوندي مشورې",
+      tabRecords: "د پټي ریکارډ",
+      offlineReadyNote: "په موبایل کې خوندي دی — له انټرنیټ پرته هر وخت لوستل کېږي.",
+      emptyAdvice: "تر اوسه کومه مشوره خوندي شوې نه ده. د غږ مرستندوی یا فصل ډاکټر څخه پوښتنه وکړئ.",
+      emptyRecords: "تر اوسه د سرې یا هوا کوم ریکارډ نه دی خوندي شوی.",
+      savedScansLabel: "خوندي د پاڼو کتنې",
+      savedFertPlansLabel: "خوندي د سرې حسابونه",
+      savedWeatherLabel: "وروستۍ خوندي شوې هوا",
+      deleteBtn: "لرې کول",
+      listenBtn: "اوریدل",
+      stopBtn: "بندول",
     },
     diseaseRef: {
       title: "د ناروغیو لارښود",

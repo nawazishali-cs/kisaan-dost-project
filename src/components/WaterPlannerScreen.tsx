@@ -423,16 +423,25 @@ export function WaterPlannerScreen({
         </div>
       )}
 
-      {/* Loading State */}
+      {/* Skeleton Loading State */}
       {loading && (
-        <div className="kd-card rounded-3xl p-8 text-center space-y-3">
-          <Loader2
-            className="w-9 h-9 text-[#1B5E3A] animate-spin mx-auto"
-            aria-hidden="true"
-          />
-          <p className="text-base font-extrabold text-[#111C15]">
-            {t.water.loadingTitle}
-          </p>
+        <div className="space-y-4 animate-pulse" aria-busy="true" aria-label={t.water.loadingTitle}>
+          <div className="kd-card rounded-3xl p-5 space-y-3">
+            <div className="h-5 w-48 rounded bg-[#E3EAE0]" />
+            <div className="h-4 w-72 rounded bg-[#EDF2EA]" />
+          </div>
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3.5">
+            {[0, 1, 2].map((idx) => (
+              <div key={idx} className="kd-card rounded-3xl p-4 space-y-3">
+                <div className="flex justify-between">
+                  <div className="h-4 w-24 rounded bg-[#E3EAE0]" />
+                  <div className="h-4 w-16 rounded bg-[#E3EAE0]" />
+                </div>
+                <div className="h-8 w-32 rounded bg-[#EDF2EA]" />
+                <div className="h-3.5 w-full rounded bg-[#EDF2EA]" />
+              </div>
+            ))}
+          </div>
         </div>
       )}
 

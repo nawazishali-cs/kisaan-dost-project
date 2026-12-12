@@ -24,6 +24,10 @@ import { MarketPricesScreen } from "./components/MarketPricesScreen";
 import { PestAlertsScreen } from "./components/PestAlertsScreen";
 import { DiseaseReferenceScreen } from "./components/DiseaseReferenceScreen";
 import { FarmProfileScreen } from "./components/FarmProfileScreen";
+import { VoiceAssistantScreen } from "./components/VoiceAssistantScreen";
+import { CropCalendarScreen } from "./components/CropCalendarScreen";
+import { FertilizerCalculatorScreen } from "./components/FertilizerCalculatorScreen";
+import { OfflineLibraryScreen } from "./components/OfflineLibraryScreen";
 
 const PROFILE_STORAGE_KEY = "kisan_dost_profile_v1";
 const SCANS_STORAGE_KEY = "kisan_dost_scans_v1";
@@ -41,6 +45,8 @@ function loadProfile(): FarmerProfile {
     const raw = localStorage.getItem(PROFILE_STORAGE_KEY);
     if (!raw) return DEFAULT_PROFILE;
     const parsed = JSON.parse(raw) as Partial<FarmerProfile>;
+    const areaVal = Number(parsed.cultivatedAreaAcres);
+    const sowingVal = typeof parsed.primarySowingDate === "string" ? parsed.primarySowingDate : "";
     return {
       language:
         parsed.language === "ur" || parsed.language === "ps" || parsed.language === "en"
@@ -50,6 +56,9 @@ function loadProfile(): FarmerProfile {
       customDistrict: parsed.customDistrict || "",
       crops: Array.isArray(parsed.crops) ? parsed.crops : ["wheat"],
       onboardingDone: Boolean(parsed.onboardingDone),
+      cultivatedAreaAcres:
+        Number.isFinite(areaVal) && areaVal >= 0.1 && areaVal <= 1000 ? areaVal : undefined,
+      primarySowingDate: /^\d{4}-\d{2}-\d{2}$/.test(sowingVal) ? sowingVal : undefined,
     };
   } catch {
     return DEFAULT_PROFILE;
@@ -249,10 +258,42 @@ export default function App() {
                   <HomeScreen
                     profile={profile}
                     t={t}
+                    isOnline={isOnline}
                     onNavigate={(next) => {
                       setScreen(next);
                       window.scrollTo({ top: 0, behavior: "smooth" });
                     }}
+                  />
+                )}
+
+                {screen === "voice_assistant" && (
+                  <VoiceAssistantScreen
+                    profile={profile}
+                    t={t}
+                    isOnline={isOnline}
+                  />
+                )}
+
+                {screen === "crop_calendar" && (
+                  <CropCalendarScreen
+                    profile={profile}
+                    t={t}
+                    onNavigate={(next) => {
+                      setScreen(next);
+                      window.scrollTo({ top: 0, behavior: "smooth" });
+                    }}
+                  />
+                )}
+
+                {screen === "fertilizer_calculator" && (
+                  <FertilizerCalculatorScreen profile={profile} t={t} />
+                )}
+
+                {screen === "offline_library" && (
+                  <OfflineLibraryScreen
+                    profile={profile}
+                    t={t}
+                    savedScans={savedScans}
                   />
                 )}
 

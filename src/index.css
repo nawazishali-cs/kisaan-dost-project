@@ -2,8 +2,9 @@
 
 @layer base {
   :root {
-    --font-sans: "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, sans-serif;
-    --font-rtl: "Noto Sans Arabic", "Plus Jakarta Sans", sans-serif;
+    --font-sans: "Noto Sans", "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, sans-serif;
+    --font-ur: "Noto Nastaliq Urdu", "Noto Sans Arabic", "Noto Sans", sans-serif;
+    --font-rtl: "Noto Sans Arabic", "Noto Sans", "Plus Jakarta Sans", sans-serif;
     --font-mono: "IBM Plex Mono", ui-monospace, SFMono-Regular, monospace;
 
     --kd-canvas: #f4f5f0;
@@ -30,6 +31,10 @@
     font-family: var(--font-rtl);
   }
 
+  html[lang="ur"] {
+    font-family: var(--font-ur);
+  }
+
   body {
     margin: 0;
     min-height: 100dvh;
@@ -38,6 +43,14 @@
     line-height: 1.55;
     overflow-x: hidden;
     -webkit-font-smoothing: antialiased;
+  }
+
+  html[lang="ur"] body {
+    line-height: 2;
+  }
+
+  html[lang="ps"] body {
+    line-height: 1.7;
   }
 
   button,

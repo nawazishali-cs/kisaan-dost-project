@@ -42,6 +42,12 @@ export function FarmProfileScreen({
   const [districtId, setDistrictId] = useState(profile.districtId);
   const [customDistrict, setCustomDistrict] = useState(profile.customDistrict || "");
   const [crops, setCrops] = useState<string[]>(profile.crops);
+  const [areaAcres, setAreaAcres] = useState(() =>
+    profile.cultivatedAreaAcres ? String(profile.cultivatedAreaAcres) : ""
+  );
+  const [primarySowingDate, setPrimarySowingDate] = useState(
+    profile.primarySowingDate || ""
+  );
   const [savedToast, setSavedToast] = useState(false);
   const [clearedToast, setClearedToast] = useState(false);
   const [authBusy, setAuthBusy] = useState(false);
@@ -55,7 +61,15 @@ export function FarmProfileScreen({
     setDistrictId(profile.districtId);
     setCustomDistrict(profile.customDistrict || "");
     setCrops(profile.crops);
-  }, [profile.districtId, profile.customDistrict, profile.crops]);
+    setAreaAcres(profile.cultivatedAreaAcres ? String(profile.cultivatedAreaAcres) : "");
+    setPrimarySowingDate(profile.primarySowingDate || "");
+  }, [
+    profile.districtId,
+    profile.customDistrict,
+    profile.crops,
+    profile.cultivatedAreaAcres,
+    profile.primarySowingDate,
+  ]);
 
   const districtLabel = (() => {
     if (customDistrict.trim()) return customDistrict.trim();
@@ -73,11 +87,21 @@ export function FarmProfileScreen({
 
   const handleSave = () => {
     dirtyRef.current = false;
+    const parsedArea = Number(areaAcres);
+    const validArea =
+      Number.isFinite(parsedArea) && parsedArea >= 0.1 && parsedArea <= 1000
+        ? Number(parsedArea.toFixed(2))
+        : undefined;
+
     onSaveProfile({
       ...profile,
       districtId: customDistrict.trim() ? "custom" : districtId,
       customDistrict: customDistrict.trim(),
       crops: crops.length > 0 ? crops : profile.crops,
+      cultivatedAreaAcres: validArea,
+      primarySowingDate: /^\d{4}-\d{2}-\d{2}$/.test(primarySowingDate)
+        ? primarySowingDate
+        : undefined,
       onboardingDone: true,
     });
     setSavedToast(true);
@@ -299,6 +323,53 @@ export function FarmProfileScreen({
                 </button>
               );
             })}
+          </div>
+        </div>
+
+        {/* Cultivated Area & Sowing Date */}
+        <div className="pt-4 border-t border-[#EAEFEA] grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <div className="space-y-2">
+            <label
+              htmlFor="farm-area-acres"
+              className="block text-base font-extrabold text-[#111C15]"
+            >
+              {t.farm.areaSection}
+            </label>
+            <input
+              id="farm-area-acres"
+              type="number"
+              min="0.25"
+              step="0.25"
+              max="1000"
+              value={areaAcres}
+              onChange={(e) => {
+                dirtyRef.current = true;
+                setAreaAcres(e.target.value);
+                setSavedToast(false);
+              }}
+              placeholder={t.farm.areaPlaceholder}
+              className="w-full min-h-[48px] px-4 rounded-xl border border-[#C7D1C0] bg-white text-base font-bold text-[#111C15] tabular-nums"
+            />
+          </div>
+
+          <div className="space-y-2">
+            <label
+              htmlFor="farm-sowing-date"
+              className="block text-base font-extrabold text-[#111C15]"
+            >
+              {t.farm.sowingDateSection}
+            </label>
+            <input
+              id="farm-sowing-date"
+              type="date"
+              value={primarySowingDate}
+              onChange={(e) => {
+                dirtyRef.current = true;
+                setPrimarySowingDate(e.target.value);
+                setSavedToast(false);
+              }}
+              className="w-full min-h-[48px] px-4 rounded-xl border border-[#C7D1C0] bg-white text-base font-bold text-[#111C15] tabular-nums"
+            />
           </div>
         </div>
 
