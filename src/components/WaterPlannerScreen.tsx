@@ -12,7 +12,12 @@ import {
   Sun,
   WifiOff,
 } from "lucide-react";
-import { MAIN_CROPS, PAKISTAN_DISTRICTS } from "../data/pakistanData";
+import {
+  MAIN_CROPS,
+  PAKISTAN_DISTRICTS,
+  PROVINCE_NAMES,
+  PROVINCE_ORDER,
+} from "../data/pakistanData";
 import type { FarmerProfile, SoilType, WaterPlannerData } from "../types/kisan";
 import type { TranslationBundle } from "../i18n/translations";
 
@@ -88,9 +93,20 @@ export function WaterPlannerScreen({
   const lang = profile.language;
 
   const initialDistrictId = useMemo(() => {
-    const exists = PAKISTAN_DISTRICTS.some((d) => d.id === profile.districtId);
-    return exists ? profile.districtId : "multan";
-  }, [profile.districtId]);
+    const exists = PAKISTAN_DISTRICTS.find((d) => d.id === profile.districtId);
+    if (exists) return exists.id;
+    const customQ = profile.customDistrict?.trim().toLowerCase();
+    if (customQ) {
+      const matched = PAKISTAN_DISTRICTS.find(
+        (d) =>
+          d.names.en.toLowerCase() === customQ ||
+          d.names.ur === profile.customDistrict?.trim() ||
+          d.names.ps === profile.customDistrict?.trim()
+      );
+      if (matched) return matched.id;
+    }
+    return "multan";
+  }, [profile.customDistrict, profile.districtId]);
 
   const [cropId, setCropId] = useState<string>(profile.crops[0] || "wheat");
   const [sowingDate, setSowingDate] = useState<string>(defaultSowingDate);
@@ -331,10 +347,14 @@ export function WaterPlannerScreen({
               }}
               className="w-full min-h-[48px] px-3.5 rounded-xl border border-[#C7D1C0] bg-[#F4F5F0] text-base font-bold text-[#111C15]"
             >
-              {PAKISTAN_DISTRICTS.map((d) => (
-                <option key={d.id} value={d.id}>
-                  {d.names[lang]}
-                </option>
+              {PROVINCE_ORDER.map((prov) => (
+                <optgroup key={prov} label={PROVINCE_NAMES[prov][lang]}>
+                  {PAKISTAN_DISTRICTS.filter((d) => d.province === prov).map((d) => (
+                    <option key={d.id} value={d.id}>
+                      {d.names[lang]}
+                    </option>
+                  ))}
+                </optgroup>
               ))}
             </select>
           </div>

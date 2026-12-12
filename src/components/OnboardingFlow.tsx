@@ -1,6 +1,6 @@
 import { useMemo, useState } from "react";
 import { ArrowLeft, ArrowRight, Check, MapPin, Search, Sprout } from "lucide-react";
-import { MAIN_CROPS, PAKISTAN_DISTRICTS } from "../data/pakistanData";
+import { MAIN_CROPS, PAKISTAN_DISTRICTS, PAKISTAN_MANDIS, PROVINCE_NAMES } from "../data/pakistanData";
 import type { FarmerProfile, Language } from "../types/kisan";
 import type { TranslationBundle } from "../i18n/translations";
 
@@ -37,7 +37,10 @@ export function OnboardingFlow({
       (d) =>
         d.names.en.toLowerCase().includes(q) ||
         d.names.ur.includes(q) ||
-        d.names.ps.includes(q)
+        d.names.ps.includes(q) ||
+        PROVINCE_NAMES[d.province].en.toLowerCase().includes(q) ||
+        PROVINCE_NAMES[d.province].ur.includes(q) ||
+        PROVINCE_NAMES[d.province].ps.includes(q)
     );
   }, [searchTerm]);
 
@@ -229,6 +232,7 @@ export function OnboardingFlow({
                 </label>
                 <input
                   type="text"
+                  list="onboarding-district-suggestions"
                   value={customDistrict}
                   onChange={(e) => {
                     setCustomDistrict(e.target.value);
@@ -237,6 +241,11 @@ export function OnboardingFlow({
                   placeholder={t.onboarding.customDistrictPlaceholder}
                   className="w-full min-h-[48px] px-4 rounded-xl border border-[#C7D1C0] bg-white text-base text-[#111C15] placeholder:text-[#5B6D62]"
                 />
+                <datalist id="onboarding-district-suggestions">
+                  {PAKISTAN_MANDIS.map((m) => (
+                    <option key={m.id} value={m.names[lang]} />
+                  ))}
+                </datalist>
               </div>
             </div>
           )}

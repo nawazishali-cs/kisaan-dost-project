@@ -98,6 +98,11 @@
             "chilli"
           ]
         },
+        "cropName": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 60
+        },
         "mandiId": {
           "type": "string",
           "minLength": 2,
@@ -108,6 +113,14 @@
           "type": "string",
           "minLength": 2,
           "maxLength": 60
+        },
+        "city": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 60
+        },
+        "pricePer40Kg": {
+          "type": "number"
         },
         "minPrice": {
           "type": "number"

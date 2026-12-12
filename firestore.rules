@@ -72,10 +72,13 @@ service cloud.firestore {
 
     function isValidMarketRate(data) {
       return data.keys().hasAll(['cropId', 'mandiId', 'mandiName', 'minPrice', 'maxPrice', 'unit', 'source', 'date', 'isDemo', 'updatedBy', 'createdAt'])
-        && data.keys().hasOnly(['cropId', 'mandiId', 'mandiName', 'minPrice', 'maxPrice', 'unit', 'source', 'date', 'isDemo', 'updatedBy', 'createdAt'])
+        && data.keys().hasOnly(['cropId', 'cropName', 'mandiId', 'mandiName', 'city', 'pricePer40Kg', 'minPrice', 'maxPrice', 'unit', 'source', 'date', 'isDemo', 'updatedBy', 'createdAt'])
         && data.cropId is string && data.cropId in ['wheat', 'cotton', 'rice', 'sugarcane', 'maize', 'mango', 'potato', 'tomato', 'onion', 'chilli']
+        && (!('cropName' in data) || (data.cropName is string && data.cropName.size() >= 2 && data.cropName.size() <= 60))
         && data.mandiId is string && data.mandiId.size() >= 2 && data.mandiId.size() <= 60 && data.mandiId.matches('^[a-zA-Z0-9_\\-]+$')
         && data.mandiName is string && data.mandiName.size() >= 2 && data.mandiName.size() <= 60
+        && (!('city' in data) || (data.city is string && data.city.size() >= 2 && data.city.size() <= 60))
+        && (!('pricePer40Kg' in data) || (data.pricePer40Kg is number && data.pricePer40Kg >= 50 && data.pricePer40Kg <= 500000))
         && data.minPrice is number && data.minPrice >= 50 && data.minPrice <= 500000
         && data.maxPrice is number && data.maxPrice >= data.minPrice && data.maxPrice <= 500000
         && data.unit is string && data.unit in ['40 kg', '100 kg']
@@ -152,7 +155,7 @@ service cloud.firestore {
         && isValidMarketRate(incoming())
         && incoming().createdAt == existing().createdAt
         && incoming().updatedBy == request.auth.uid
-        && incoming().diff(existing()).affectedKeys().hasOnly(['minPrice', 'maxPrice', 'unit', 'source', 'date', 'isDemo', 'updatedBy']);
+        && incoming().diff(existing()).affectedKeys().hasOnly(['cropId', 'cropName', 'mandiId', 'mandiName', 'city', 'pricePer40Kg', 'minPrice', 'maxPrice', 'unit', 'source', 'date', 'isDemo', 'updatedBy']);
       allow delete: if isValidId(rateId) && isAdmin();
     }
 

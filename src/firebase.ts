@@ -17,7 +17,10 @@ import firebaseConfig from "../firebase-applet-config.json";
 const app = initializeApp(firebaseConfig);
 export const db = initializeFirestore(
   app,
-  { experimentalForceLongPolling: true },
+  {
+    experimentalForceLongPolling: true,
+    experimentalLongPollingOptions: { timeoutSeconds: 15 },
+  },
   firebaseConfig.firestoreDatabaseId
 );
 export const auth = getAuth(app);
@@ -83,6 +86,52 @@ async function testConnection() {
   if (typeof navigator !== "undefined" && !navigator.onLine) {
     return;
   }
+
+  // Fast REST reachability probe avoids Firestore's 10s WebChannel timeout spam
+  // when the network is unreachable or blocked, while still detecting true config errors.
+  const probeUrl = `https://firestore.googleapis.com/v1/projects/${encodeURIComponent(
+    firebaseConfig.projectId
+  )}/databases/${encodeURIComponent(
+    firebaseConfig.firestoreDatabaseId
+  )}/documents/test/connection?key=${encodeURIComponent(firebaseConfig.apiKey)}`;
+
+  const controller = typeof AbortController !== "undefined" ? new AbortController() : null;
+  const timer = controller ? setTimeout(() => controller.abort(), 3500) : null;
+
+  try {
+    const res = await fetch(probeUrl, {
+      method: "GET",
+      signal: controller?.signal,
+      cache: "no-store",
+    });
+
+    if (res.status === 404) {
+      const bodyText = await res.text().catch(() => "");
+      if (bodyText.includes("does not exist")) {
+        console.error("Please check your Firebase configuration.");
+        return;
+      }
+    } else if (res.status === 400 || res.status === 403) {
+      const bodyText = await res.text().catch(() => "");
+      if (
+        bodyText.includes("API key not valid") ||
+        bodyText.includes("API_KEY_INVALID") ||
+        bodyText.includes("has not been used in project") ||
+        bodyText.includes("does not exist")
+      ) {
+        console.error("Please check your Firebase configuration.");
+        return;
+      }
+    } else if (!res.ok) {
+      return;
+    }
+  } catch {
+    // Network unreachable or timed out: operate gracefully in offline mode
+    return;
+  } finally {
+    if (timer) clearTimeout(timer);
+  }
+
   try {
     await getDocFromServer(doc(db, "test", "connection"));
   } catch (error) {
@@ -91,7 +140,7 @@ async function testConnection() {
       error.message.includes("the client is offline") &&
       (typeof navigator === "undefined" || navigator.onLine)
     ) {
-      console.error("Please check your Firebase configuration.");
+      console.warn("Firestore channel unreachable; continuing with local data.");
     }
   }
 }

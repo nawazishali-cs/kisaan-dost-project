@@ -338,6 +338,24 @@ export async function saveFarmerProfileToFirestore(
 }
 
 // ---- 2. Market Prices ----
+function defaultCropName(cropId: string): string {
+  return cropId.charAt(0).toUpperCase() + cropId.slice(1);
+}
+
+function computePricePer40Kg(
+  minPrice: number,
+  maxPrice: number,
+  unit: "40 kg" | "100 kg",
+  explicit?: unknown
+): number {
+  const n = Number(explicit);
+  if (Number.isFinite(n) && n >= 50 && n <= 500000) {
+    return Math.round(n);
+  }
+  const avg = Math.round((minPrice + maxPrice) / 2);
+  return unit === "100 kg" ? Math.round(avg * 0.4) : avg;
+}
+
 export async function fetchMarketRatesFromFirestore(): Promise<{
   rates: MarketRate[];
   hasCloudDocs: boolean;
@@ -347,27 +365,36 @@ export async function fetchMarketRatesFromFirestore(): Promise<{
     const q = query(
       collection(db, path),
       where("cropId", "in", [...ALL_MARKET_CROPS]),
-      limit(100)
+      limit(250)
     );
     const snap = await getDocs(q);
     if (snap.empty) {
-      return { rates: getDemoMarketRates(), hasCloudDocs: false };
+      return { rates: [], hasCloudDocs: false };
     }
     const items: MarketRate[] = snap.docs.map((docSnap) => {
       const d = docSnap.data();
       const dateStr = String(d.date || "");
+      const cropId = String(d.cropId || "wheat");
+      const unit: "40 kg" | "100 kg" = d.unit === "100 kg" ? "100 kg" : "40 kg";
+      const minPrice = Number(d.minPrice || 0);
+      const maxPrice = Number(d.maxPrice || minPrice);
+      const mandiName = String(d.mandiName || d.city || "Multan");
       return {
         id: docSnap.id,
-        cropId: String(d.cropId || "wheat"),
+        cropId,
+        cropName: String(d.cropName || defaultCropName(cropId)),
         mandiId: String(d.mandiId || "multan"),
-        mandiName: String(d.mandiName || "Multan"),
-        minPrice: Number(d.minPrice || 0),
-        maxPrice: Number(d.maxPrice || 0),
-        unit: d.unit === "100 kg" ? "100 kg" : "40 kg",
+        mandiName,
+        city: String(d.city || mandiName),
+        pricePer40Kg: computePricePer40Kg(minPrice, maxPrice, unit, d.pricePer40Kg),
+        minPrice,
+        maxPrice,
+        unit,
         source: String(d.source || ""),
         date: dateStr,
         isDemo: Boolean(d.isDemo),
         isOutdated: isRateOutdated(dateStr),
+        isCloudDoc: true,
         createdAt: toMillis(d.createdAt),
       };
     });
@@ -380,8 +407,11 @@ export async function fetchMarketRatesFromFirestore(): Promise<{
 
 export interface ValidatedRatePayload {
   cropId: string;
+  cropName?: string;
   mandiId: string;
   mandiName: string;
+  city?: string;
+  pricePer40Kg?: number;
   minPrice: number;
   maxPrice: number;
   unit: "40 kg" | "100 kg";
@@ -395,11 +425,23 @@ export async function addMarketRateToFirestore(
 ): Promise<MarketRate> {
   const id = `rate_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`;
   const path = `market_prices/${id}`;
+  const cropName = cleanText(rate.cropName || defaultCropName(rate.cropId), 60);
+  const city = cleanText(rate.city || rate.mandiName, 60);
+  const pricePer40Kg = computePricePer40Kg(
+    rate.minPrice,
+    rate.maxPrice,
+    rate.unit,
+    rate.pricePer40Kg
+  );
+
   try {
     await setDoc(doc(db, "market_prices", id), {
       cropId: rate.cropId,
+      cropName,
       mandiId: safeIdSlug(rate.mandiId, "mandi"),
-      mandiName: cleanText(rate.mandiName, 60),
+      mandiName: city,
+      city,
+      pricePer40Kg,
       minPrice: Math.round(rate.minPrice),
       maxPrice: Math.round(rate.maxPrice),
       unit: rate.unit,
@@ -412,12 +454,123 @@ export async function addMarketRateToFirestore(
     return {
       ...rate,
       id,
+      cropName,
+      city,
+      pricePer40Kg,
       isDemo: false,
+      isCloudDoc: true,
       isOutdated: isRateOutdated(rate.date),
       createdAt: Date.now(),
     };
   } catch (error) {
     handleFirestoreError(error, OperationType.CREATE, path);
+  }
+}
+
+export async function updateMarketRateInFirestore(
+  rateId: string,
+  rate: ValidatedRatePayload,
+  adminUid: string,
+  isExistingCloudDoc: boolean
+): Promise<void> {
+  const safeId = safeIdSlug(rateId, `edit_${Date.now()}`);
+  const path = `market_prices/${safeId}`;
+  const cropName = cleanText(rate.cropName || defaultCropName(rate.cropId), 60);
+  const city = cleanText(rate.city || rate.mandiName, 60);
+  const mandiId = safeIdSlug(rate.mandiId || city, "mandi");
+  const pricePer40Kg = computePricePer40Kg(
+    rate.minPrice,
+    rate.maxPrice,
+    rate.unit,
+    rate.pricePer40Kg
+  );
+
+  const fields = {
+    cropId: rate.cropId,
+    cropName,
+    mandiId,
+    mandiName: city,
+    city,
+    pricePer40Kg,
+    minPrice: Math.round(rate.minPrice),
+    maxPrice: Math.round(rate.maxPrice),
+    unit: rate.unit,
+    source: cleanText(rate.source, 80),
+    date: rate.date,
+    isDemo: false,
+    updatedBy: adminUid,
+  };
+
+  try {
+    if (isExistingCloudDoc) {
+      await updateDoc(doc(db, "market_prices", safeId), fields);
+    } else {
+      await setDoc(doc(db, "market_prices", safeId), {
+        ...fields,
+        createdAt: serverTimestamp(),
+      });
+    }
+  } catch (error) {
+    handleFirestoreError(
+      error,
+      isExistingCloudDoc ? OperationType.UPDATE : OperationType.WRITE,
+      path
+    );
+  }
+}
+
+export async function syncLiveRatesToFirestore(
+  liveRates: MarketRate[],
+  adminUid: string,
+  existingCloudIds: Set<string>
+): Promise<number> {
+  const path = "market_prices";
+  // Only write new live records (never overwrite admin-edited records, max 120 docs per sync)
+  const pending = liveRates
+    .filter((r) => !existingCloudIds.has(safeIdSlug(r.id, r.id)))
+    .slice(0, 120);
+
+  if (pending.length === 0) return 0;
+
+  try {
+    for (let i = 0; i < pending.length; i += 60) {
+      const chunk = pending.slice(i, i + 60);
+      const batch = writeBatch(db);
+      for (const r of chunk) {
+        const docId = safeIdSlug(
+          r.id || `sync_${r.cropId}_${r.mandiId}_${r.date}`,
+          `sync_${Date.now()}`
+        );
+        const cropName = cleanText(r.cropName || defaultCropName(r.cropId), 60);
+        const city = cleanText(r.city || r.mandiName, 60);
+        const pricePer40Kg = computePricePer40Kg(
+          r.minPrice,
+          r.maxPrice,
+          r.unit,
+          r.pricePer40Kg
+        );
+        batch.set(doc(db, path, docId), {
+          cropId: r.cropId,
+          cropName,
+          mandiId: safeIdSlug(r.mandiId || city, "mandi"),
+          mandiName: city,
+          city,
+          pricePer40Kg,
+          minPrice: Math.round(r.minPrice),
+          maxPrice: Math.round(r.maxPrice),
+          unit: r.unit,
+          source: cleanText(r.source || "amis.pk", 80),
+          date: r.date,
+          isDemo: false,
+          updatedBy: adminUid,
+          createdAt: serverTimestamp(),
+        });
+      }
+      await batch.commit();
+    }
+    return pending.length;
+  } catch (error) {
+    handleFirestoreError(error, OperationType.WRITE, path);
   }
 }
 
@@ -430,10 +583,21 @@ export async function batchImportMarketRatesToFirestore(
     const batch = writeBatch(db);
     for (const rate of rates.slice(0, 200)) {
       const id = `rate_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`;
+      const cropName = cleanText(rate.cropName || defaultCropName(rate.cropId), 60);
+      const city = cleanText(rate.city || rate.mandiName, 60);
+      const pricePer40Kg = computePricePer40Kg(
+        rate.minPrice,
+        rate.maxPrice,
+        rate.unit,
+        rate.pricePer40Kg
+      );
       batch.set(doc(db, path, id), {
         cropId: rate.cropId,
+        cropName,
         mandiId: safeIdSlug(rate.mandiId, "mandi"),
-        mandiName: cleanText(rate.mandiName, 60),
+        mandiName: city,
+        city,
+        pricePer40Kg,
         minPrice: Math.round(rate.minPrice),
         maxPrice: Math.round(rate.maxPrice),
         unit: rate.unit,
@@ -458,10 +622,16 @@ export async function seedDemoMarketRatesToFirestore(
     const demoRows = getDemoMarketRates().slice(0, 10);
     const batch = writeBatch(db);
     for (const row of demoRows) {
+      const city = cleanText(row.mandiName, 60);
+      const cropName = defaultCropName(row.cropId);
+      const pricePer40Kg = computePricePer40Kg(row.minPrice, row.maxPrice, row.unit);
       batch.set(doc(db, path, row.id), {
         cropId: row.cropId,
+        cropName,
         mandiId: safeIdSlug(row.mandiId, "mandi"),
-        mandiName: cleanText(row.mandiName, 60),
+        mandiName: city,
+        city,
+        pricePer40Kg,
         minPrice: row.minPrice,
         maxPrice: row.maxPrice,
         unit: row.unit,

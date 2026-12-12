@@ -168,15 +168,20 @@ export interface MandiOption {
 export interface MarketRate {
   id: string;
   cropId: string;
+  cropName?: string;
   mandiId: string;
   mandiName: string;
+  city?: string;
+  pricePer40Kg?: number;
   minPrice: number;
   maxPrice: number;
   unit: "40 kg" | "100 kg";
   source: string;
+  sourceKey?: "amis" | "mandioye" | "admin";
   date: string; // YYYY-MM-DD
   isDemo: boolean;
   isOutdated?: boolean;
+  isCloudDoc?: boolean;
   createdAt: number;
 }
 

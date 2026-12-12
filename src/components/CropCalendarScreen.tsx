@@ -51,14 +51,50 @@ export function CropCalendarScreen({
   const calendar = useMemo(() => getCropCalendar(selectedCrop), [selectedCrop]);
 
   const regionalWindow = useMemo(() => {
-    const coolIds = new Set(["swat", "quetta", "gilgit", "muzaffarabad"]);
+    const coolIds = new Set([
+      "swat",
+      "chitral",
+      "upper_dir",
+      "lower_dir",
+      "shangla",
+      "buner",
+      "abbottabad",
+      "mansehra",
+      "battagram",
+      "murree",
+      "quetta",
+      "ziarat",
+      "kalat",
+      "mastung",
+      "pishin",
+      "killa_abdullah",
+      "loralai",
+      "zhob",
+      "gilgit",
+      "skardu",
+      "hunza",
+      "diamer",
+      "muzaffarabad",
+      "bagh",
+      "rawalakot",
+    ]);
     if (coolIds.has(districtObj.id)) {
       return calendar.recommendedSowingWindow.coolHighlands[lang];
     }
     const warmIds = new Set([
       "multan",
       "bahawalpur",
+      "bahawalnagar",
       "rahim_yar_khan",
+      "dera_ghazi_khan",
+      "muzaffargarh",
+      "kot_addu",
+      "taunsa",
+      "layyah",
+      "rajanpur",
+      "lodhran",
+      "vehari",
+      "khanewal",
       "sukkur",
       "larkana",
       "hyderabad",
@@ -66,7 +102,17 @@ export function CropCalendarScreen({
       "shaheed_benazirabad",
       "nasirabad",
       "jaffarabad",
+      "jhal_magsi",
+      "sohbatpur",
+      "sibi",
+      "lasbela",
+      "turbat",
+      "panjgur",
+      "khuzdar",
       "di_khan",
+      "tank",
+      "bannu",
+      "lakki_marwat",
     ]);
     if (warmIds.has(districtObj.id) || districtObj.province === "sindh") {
       return calendar.recommendedSowingWindow.warmPlains[lang];

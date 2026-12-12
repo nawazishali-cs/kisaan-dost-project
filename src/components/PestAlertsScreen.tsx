@@ -29,7 +29,12 @@ import {
   deletePestAlertFromFirestore,
   fetchPestAlertsFromFirestore,
 } from "../services/firestoreData";
-import { MAIN_CROPS, PAKISTAN_DISTRICTS } from "../data/pakistanData";
+import {
+  MAIN_CROPS,
+  PAKISTAN_DISTRICTS,
+  PROVINCE_NAMES,
+  PROVINCE_ORDER,
+} from "../data/pakistanData";
 import type { FarmerProfile, PestAlertReport } from "../types/kisan";
 import type { TranslationBundle } from "../i18n/translations";
 import { prepareImageFile } from "../utils/imageUtils";
@@ -125,11 +130,20 @@ export function PestAlertsScreen({
   const lang = profile.language;
 
   const farmerDistrict = useMemo(() => {
-    return (
-      PAKISTAN_DISTRICTS.find((d) => d.id === profile.districtId) ||
-      PAKISTAN_DISTRICTS[0]
-    );
-  }, [profile.districtId]);
+    const byId = PAKISTAN_DISTRICTS.find((d) => d.id === profile.districtId);
+    if (byId) return byId;
+    const customQ = profile.customDistrict?.trim().toLowerCase();
+    if (customQ) {
+      const byName = PAKISTAN_DISTRICTS.find(
+        (d) =>
+          d.names.en.toLowerCase() === customQ ||
+          d.names.ur === profile.customDistrict?.trim() ||
+          d.names.ps === profile.customDistrict?.trim()
+      );
+      if (byName) return byName;
+    }
+    return PAKISTAN_DISTRICTS[0];
+  }, [profile.customDistrict, profile.districtId]);
 
   const [activeTab, setActiveTab] = useState<PestTab>("map");
   const [reports, setReports] = useState<PestAlertReport[]>(
@@ -1244,10 +1258,14 @@ export function PestAlertsScreen({
                       }}
                       className="w-full min-h-[48px] px-3.5 rounded-2xl border border-[#C7D1C0] bg-white text-base font-bold text-[#111C15]"
                     >
-                      {PAKISTAN_DISTRICTS.map((d) => (
-                        <option key={d.id} value={d.id}>
-                          {d.names[lang]}
-                        </option>
+                      {PROVINCE_ORDER.map((prov) => (
+                        <optgroup key={prov} label={PROVINCE_NAMES[prov][lang]}>
+                          {PAKISTAN_DISTRICTS.filter((d) => d.province === prov).map((d) => (
+                            <option key={d.id} value={d.id}>
+                              {d.names[lang]}
+                            </option>
+                          ))}
+                        </optgroup>
                       ))}
                     </select>
                   </div>

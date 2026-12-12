@@ -3,6 +3,8 @@ import express from "express";
 import fs from "fs";
 import path from "path";
 import { fileURLToPath } from "url";
+import { execFile } from "child_process";
+import { promisify } from "util";
 import { GoogleGenAI, Type, ThinkingLevel } from "@google/genai";
 import {
   addMarketRate,
@@ -18,6 +20,7 @@ import {
   verifyAdminBearerToken,
   verifyAdminPassword,
 } from "./server/marketStore.ts";
+import { mandiSyncService } from "./server/mandiSync.ts";
 import {
   addPestReport,
   approvePestReport,
@@ -37,8 +40,79 @@ import {
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
+const execFileAsync = promisify(execFile);
 
 const PORT = Number(process.env.PORT) || 3000;
+
+const weatherResponseCache = new Map<string, { data: unknown; fetchedAt: number }>();
+const WEATHER_CACHE_FRESH_MS = 3 * 60 * 1000;
+const WEATHER_CACHE_MAX_STALE_MS = 6 * 60 * 60 * 1000;
+
+class WeatherUpstreamError extends Error {
+  status: number;
+  code: string;
+  constructor(message: string, status = 502, code = "WEATHER_UPSTREAM_ERROR") {
+    super(message);
+    this.status = status;
+    this.code = code;
+  }
+}
+
+async function fetchOpenMeteoJson<T>(url: string, cacheKey: string): Promise<T> {
+  const now = Date.now();
+  const cached = weatherResponseCache.get(cacheKey);
+  if (cached && now - cached.fetchedAt < WEATHER_CACHE_FRESH_MS) {
+    return cached.data as T;
+  }
+
+  let lastErr: unknown = null;
+
+  // Attempt 1: Node fetch with Connection: close to avoid stale proxy keep-alive TLS sockets
+  try {
+    const res = await fetch(url, {
+      signal: AbortSignal.timeout(5500),
+      headers: {
+        "User-Agent": "KisanDost/1.0",
+        Connection: "close",
+      },
+    });
+    if (!res.ok) {
+      throw new WeatherUpstreamError(
+        `Weather service responded with ${res.status}`,
+        502,
+        "WEATHER_UPSTREAM_ERROR"
+      );
+    }
+    const parsed = (await res.json()) as T;
+    weatherResponseCache.set(cacheKey, { data: parsed, fetchedAt: Date.now() });
+    return parsed;
+  } catch (err) {
+    lastErr = err;
+  }
+
+  // Attempt 2: curl fallback (handles egress proxy TLS cleanly when undici hits record header errors)
+  try {
+    const { stdout } = await execFileAsync(
+      "curl",
+      ["-fsSL", "--max-time", "7", "-H", "User-Agent: KisanDost/1.0", url],
+      { timeout: 8000, maxBuffer: 2 * 1024 * 1024 }
+    );
+    const parsed = JSON.parse(stdout) as T;
+    weatherResponseCache.set(cacheKey, { data: parsed, fetchedAt: Date.now() });
+    return parsed;
+  } catch (err) {
+    lastErr = err;
+  }
+
+  // Attempt 3: Fall back to last real Open-Meteo response for this location if reasonably recent
+  if (cached && now - cached.fetchedAt < WEATHER_CACHE_MAX_STALE_MS) {
+    return cached.data as T;
+  }
+
+  const detail = lastErr instanceof Error ? lastErr.message : String(lastErr);
+  console.warn(`Weather fetch unavailable (${cacheKey}): ${detail}`);
+  throw new WeatherUpstreamError("Weather service is temporarily unavailable.", 502);
+}
 
 let cachedApiKey: string | null = null;
 let cachedAi: GoogleGenAI | null = null;
@@ -618,18 +692,7 @@ STRICT SAFETY RULES:
       url.searchParams.set("timezone", "Asia/Karachi");
       url.searchParams.set("forecast_days", "1");
 
-      const omRes = await fetch(url.toString(), {
-        headers: { "User-Agent": "KisanDost/1.0" },
-      });
-
-      if (!omRes.ok) {
-        return res.status(502).json({
-          code: "WEATHER_UPSTREAM_ERROR",
-          message: "Weather service is temporarily unavailable.",
-        });
-      }
-
-      const omData = (await omRes.json()) as {
+      const omData = await fetchOpenMeteoJson<{
         current?: {
           temperature_2m?: number;
           relative_humidity_2m?: number;
@@ -639,7 +702,7 @@ STRICT SAFETY RULES:
         daily?: {
           precipitation_probability_max?: number[];
         };
-      };
+      }>(url.toString(), `summary:${lat.toFixed(2)},${lon.toFixed(2)}`);
 
       const cur = omData.current;
       if (!cur) {
@@ -660,8 +723,17 @@ STRICT SAFETY RULES:
         fetchedAt: Date.now(),
       });
     } catch (err) {
-      console.error("Weather summary error:", err);
-      return res.status(500).json({
+      if (err instanceof WeatherUpstreamError) {
+        return res.status(err.status).json({
+          code: err.code,
+          message: err.message,
+        });
+      }
+      console.warn(
+        "Weather summary fallback error:",
+        err instanceof Error ? err.message : String(err)
+      );
+      return res.status(502).json({
         code: "WEATHER_ERROR",
         message: "Unable to check weather right now.",
       });
@@ -717,18 +789,7 @@ STRICT SAFETY RULES:
       url.searchParams.set("timezone", "Asia/Karachi");
       url.searchParams.set("forecast_days", "7");
 
-      const omRes = await fetch(url.toString(), {
-        headers: { "User-Agent": "KisanDost/1.0" },
-      });
-
-      if (!omRes.ok) {
-        return res.status(502).json({
-          code: "WEATHER_UPSTREAM_ERROR",
-          message: "Weather service is temporarily unavailable.",
-        });
-      }
-
-      const omData = (await omRes.json()) as {
+      const omData = await fetchOpenMeteoJson<{
         daily?: {
           time?: string[];
           weather_code?: number[];
@@ -738,7 +799,7 @@ STRICT SAFETY RULES:
           precipitation_probability_max?: number[];
           et0_fao_evapotranspiration?: number[];
         };
-      };
+      }>(url.toString(), `forecast:${numLat.toFixed(2)},${numLon.toFixed(2)}`);
 
       const daily = omData.daily;
       if (!daily || !Array.isArray(daily.time) || daily.time.length === 0) {
@@ -857,8 +918,17 @@ STRICT SAFETY RULES:
         days,
       });
     } catch (err) {
-      console.error("Water planner error:", err);
-      return res.status(500).json({
+      if (err instanceof WeatherUpstreamError) {
+        return res.status(err.status).json({
+          code: err.code,
+          message: err.message,
+        });
+      }
+      console.warn(
+        "Water planner fallback error:",
+        err instanceof Error ? err.message : String(err)
+      );
+      return res.status(502).json({
         code: "WEATHER_ERROR",
         message: "Unable to fetch weather forecast right now.",
       });
@@ -910,6 +980,23 @@ STRICT SAFETY RULES:
     return res.json({
       rates: listMarketRates(),
       fetchedAt: Date.now(),
+    });
+  });
+
+  app.get("/api/mandi/live-rates", async (_req, res) => {
+    const status = mandiSyncService.getStatus();
+    if (!status.lastSyncAt) {
+      const fresh = await mandiSyncService.syncNow(false);
+      return res.json(fresh);
+    }
+    return res.json(status);
+  });
+
+  app.post("/api/mandi/sync", async (_req, res) => {
+    const status = await mandiSyncService.syncNow(false);
+    return res.json({
+      ok: status.lastSyncStatus !== "error",
+      ...status,
     });
   });
 
@@ -1147,6 +1234,7 @@ STRICT SAFETY RULES:
 
   app.listen(PORT, "0.0.0.0", () => {
     console.log(`Kisan Dost server running on http://0.0.0.0:${PORT}`);
+    mandiSyncService.startDailyScheduler();
   });
 }
 

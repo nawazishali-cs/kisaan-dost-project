@@ -12,7 +12,13 @@ import {
 } from "lucide-react";
 import type { User } from "firebase/auth";
 import { signInWithGoogle, signOutFirebase } from "../firebase";
-import { MAIN_CROPS, PAKISTAN_DISTRICTS } from "../data/pakistanData";
+import {
+  MAIN_CROPS,
+  PAKISTAN_DISTRICTS,
+  PAKISTAN_MANDIS,
+  PROVINCE_NAMES,
+  PROVINCE_ORDER,
+} from "../data/pakistanData";
 import type { FarmerProfile, Language } from "../types/kisan";
 import type { TranslationBundle } from "../i18n/translations";
 
@@ -275,16 +281,21 @@ export function FarmProfileScreen({
             }}
             className="w-full min-h-[48px] px-4 rounded-xl border border-[#C7D1C0] bg-[#F4F5F0] text-base font-bold text-[#111C15]"
           >
-            {PAKISTAN_DISTRICTS.map((d) => (
-              <option key={d.id} value={d.id}>
-                {d.names[lang]}
-              </option>
+            {PROVINCE_ORDER.map((prov) => (
+              <optgroup key={prov} label={PROVINCE_NAMES[prov][lang]}>
+                {PAKISTAN_DISTRICTS.filter((d) => d.province === prov).map((d) => (
+                  <option key={d.id} value={d.id}>
+                    {d.names[lang]}
+                  </option>
+                ))}
+              </optgroup>
             ))}
             <option value="custom">{t.onboarding.customDistrictLabel}</option>
           </select>
 
           <input
             type="text"
+            list="farm-district-suggestions"
             value={customDistrict}
             onChange={(e) => {
               dirtyRef.current = true;
@@ -294,6 +305,11 @@ export function FarmProfileScreen({
             placeholder={t.onboarding.customDistrictPlaceholder}
             className="w-full min-h-[48px] px-4 rounded-xl border border-[#C7D1C0] bg-white text-base text-[#111C15] placeholder:text-[#5B6D62]"
           />
+          <datalist id="farm-district-suggestions">
+            {PAKISTAN_MANDIS.map((m) => (
+              <option key={m.id} value={m.names[lang]} />
+            ))}
+          </datalist>
         </div>
 
         {/* Main Crops */}
